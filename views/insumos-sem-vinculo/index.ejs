@@ -2,7 +2,7 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <title>Insumos Sem Vínculo</title>
+    <title>Almoxarifado Atualizado</title>
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -75,6 +75,7 @@
         .badge-mov-entrada { background: #dcfce7; color: #166534; }
         .badge-mov-saida { background: #fee2e2; color: #991b1b; }
         .badge-mov-ajuste { background: #e0f2fe; color: #0369a1; }
+        .badge-processo { display: inline-block; background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 5px; font-size: 0.76rem; font-weight: 700; margin-top: 4px; }
     </style>
 </head>
 <body>
@@ -83,9 +84,9 @@
     <main class="main-content">
         <div class="page-header" style="margin-bottom: 20px;">
             <div>
-                <h1>Insumos Sem Vínculo</h1>
+                <h1>Almoxarifado Atualizado</h1>
                 <p style="color:#64748b; font-size: 1.02rem; margin-top: 4px;">
-                    Cadastre materiais avulsos, registre entradas/saídas únicas ou em lote, emita comprovantes de saída e acompanhe o histórico.
+                    Cadastre materiais, registre entradas/saídas únicas ou em lote vinculadas a processos, emita comprovantes de saída e acompanhe o histórico.
                 </p>
             </div>
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
@@ -146,7 +147,7 @@
         <!-- 1. TABELA PRINCIPAL DE SALDOS E AÇÕES -->
         <div class="card-panel">
             <div class="card-header-custom">
-                <span><i class="fas fa-box-open"></i> Saldo Atual de Insumos Sem Vínculo (Clique no nome para Detalhes e Histórico)</span>
+                <span><i class="fas fa-box-open"></i> Saldo Atual — Almoxarifado Atualizado (Clique no nome para Detalhes e Histórico)</span>
                 <span id="contadorInsumos" style="font-size: 0.85rem; font-weight: normal; color: #cbd5e1;"><%= insumos.length %> itens exibidos</span>
             </div>
             <div class="table-responsive">
@@ -212,7 +213,7 @@
                         <% }) %>
                         <tr id="linhaSemResultados" style="<%= insumos.length === 0 ? '' : 'display: none;' %>">
                             <td colspan="7" style="text-align: center; color: #64748b; padding: 35px;">
-                                Nenhum insumo sem vínculo encontrado. Clique em <strong>"Novo Insumo"</strong> para cadastrar.
+                                Nenhum insumo encontrado no Almoxarifado Atualizado. Clique em <strong>"Novo Insumo"</strong> para cadastrar.
                             </td>
                         </tr>
                     </tbody>
@@ -231,9 +232,9 @@
                     <thead>
                         <tr>
                             <th style="width: 15%;">Data / Lote</th>
-                            <th style="width: 38%;">Materiais Despachados</th>
-                            <th style="width: 15%;">Entregue Por</th>
-                            <th style="width: 17%;">Recebido Por (Destino)</th>
+                            <th style="width: 40%;">Materiais Despachados / Processo</th>
+                            <th style="width: 14%;">Entregue Por</th>
+                            <th style="width: 16%;">Recebido Por</th>
                             <th style="text-align: center; width: 15%;">Comprovante</th>
                         </tr>
                     </thead>
@@ -255,6 +256,11 @@
                                                 </li>
                                             <% }) %>
                                         </ul>
+                                        <% if (lote.processo_destino) { %>
+                                            <div>
+                                                <span class="badge-processo"><i class="fas fa-folder-open"></i> Processo: <%= lote.processo_destino %></span>
+                                            </div>
+                                        <% } %>
                                         <% if (lote.observacao && lote.observacao !== '-') { %>
                                             <div style="font-size: 0.78rem; color: #64748b; font-style: italic; margin-top: 4px;">Obs: "<%= lote.observacao %>"</div>
                                         <% } %>
@@ -283,7 +289,7 @@
         <!-- 3. HISTÓRICO GERAL DE MOVIMENTAÇÕES -->
         <div class="card-panel">
             <div class="card-header-custom" style="background: #334155;">
-                <span><i class="fas fa-history"></i> Histórico Geral de Entradas, Saídas e Ajustes (Sem Vínculo)</span>
+                <span><i class="fas fa-history"></i> Histórico Geral de Entradas, Saídas e Ajustes (Almoxarifado Atualizado)</span>
                 <span style="font-size: 0.82rem; font-weight: normal; color: #cbd5e1;"><%= movimentacoes.length %> registros</span>
             </div>
             <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
@@ -369,7 +375,7 @@
     <div id="modalCadastro" class="modal-overlay">
         <div class="modal-content">
             <div class="modal-header" style="background: #2563eb;">
-                <span><i class="fas fa-plus-circle"></i> Cadastrar Novo Insumo Sem Vínculo</span>
+                <span><i class="fas fa-plus-circle"></i> Cadastrar Novo Insumo — Almoxarifado Atualizado</span>
                 <span class="close-modal" onclick="fecharModal('modalCadastro')">&times;</span>
             </div>
             <form action="/insumos-sem-vinculo/criar" method="POST">
@@ -429,7 +435,7 @@
     <div id="modalEditar" class="modal-overlay">
         <div class="modal-content">
             <div class="modal-header" style="background: #0284c7;">
-                <span><i class="fas fa-edit"></i> Editar Insumo Sem Vínculo</span>
+                <span><i class="fas fa-edit"></i> Editar Insumo — Almoxarifado Atualizado</span>
                 <span class="close-modal" onclick="fecharModal('modalEditar')">&times;</span>
             </div>
             <form id="formEditarInsumo" method="POST">
@@ -545,7 +551,7 @@
                 <div class="modal-body">
                     <input type="text" id="buscaModalSaida" class="form-control" placeholder="🔍 Filtrar insumos disponíveis para saída..." oninput="filtrarTabelaModalSaida()" style="margin-bottom: 12px;">
 
-                    <div class="table-responsive" style="max-height: 42vh; border: 1px solid #e2e8f0; border-radius: 8px;">
+                    <div class="table-responsive" style="max-height: 38vh; border: 1px solid #e2e8f0; border-radius: 8px;">
                         <table class="table-custom">
                             <thead>
                                 <tr>
@@ -595,12 +601,24 @@
 
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; background: #f8fafc; padding: 14px; border-radius: 8px; border: 1px solid #e2e8f0;">
                         <div>
+                            <label class="form-label"><i class="fas fa-folder-open"></i> Processo de Destino <span style="color:#ef4444;">*</span></label>
+                            <select name="processo_destino" id="saida_processo_destino" class="form-control" style="border: 2px solid #f59e0b;" required>
+                                <option value="" disabled selected>Selecione o processo ou Outros...</option>
+                                <% (processos || []).forEach(proc => {
+                                    const labelProc = (proc.numero ? proc.numero + ' - ' : '') + (proc.nome || 'Sem Nome');
+                                %>
+                                    <option value="<%= labelProc %>"><%= labelProc %></option>
+                                <% }) %>
+                                <option value="Outros">Outros (Processo não listado)</option>
+                            </select>
+                        </div>
+                        <div>
                             <label class="form-label"><i class="fas fa-signature"></i> Recebido por (Requisitante / Destino) <span style="color:#ef4444;">*</span></label>
                             <input type="text" name="recebido_por" id="saida_recebido_por" class="form-control" placeholder="Digite o nome de quem está retirando" style="border: 2px solid #f59e0b;" required>
                         </div>
-                        <div>
-                            <label class="form-label">Observação / Finalidade (Opcional):</label>
-                            <input type="text" name="observacao" class="form-control" placeholder="Ex: Manutenção predial, uso na marcenaria, etc.">
+                        <div style="grid-column: 1 / -1;">
+                            <label class="form-label"><i class="fas fa-comment-alt"></i> Observação / Finalidade <span style="color:#ef4444;">*</span></label>
+                            <input type="text" name="observacao" id="saida_observacao" class="form-control" placeholder="Descreva obrigatoriamente o destino/uso do material (especifique se escolheu Outros)" style="border: 2px solid #f59e0b;" required>
                         </div>
                     </div>
 
@@ -674,6 +692,9 @@
         function abrirModalSaidaLote(insumoIdPreSelecionado = null) {
             document.getElementById('buscaModalSaida').value = '';
             document.getElementById('erroSaidaLote').style.display = 'none';
+            document.getElementById('saida_processo_destino').value = '';
+            document.getElementById('saida_recebido_por').value = '';
+            document.getElementById('saida_observacao').value = '';
             filtrarTabelaModalSaida();
 
             document.querySelectorAll('.chk-saida-lote').forEach(chk => {
@@ -780,9 +801,23 @@
                 }
             }
 
+            const processoDestino = document.getElementById('saida_processo_destino').value.trim();
+            if (!processoDestino) {
+                boxErro.textContent = 'Selecione para qual processo o material vai (ou escolha a opção Outros).';
+                boxErro.style.display = 'block';
+                return false;
+            }
+
             const recebidoPor = document.getElementById('saida_recebido_por').value.trim();
             if (!recebidoPor) {
                 boxErro.textContent = 'Informe quem está recebendo/retirando o material.';
+                boxErro.style.display = 'block';
+                return false;
+            }
+
+            const observacao = document.getElementById('saida_observacao').value.trim();
+            if (!observacao) {
+                boxErro.textContent = 'Preencha o campo obrigatório de Observação / Finalidade.';
                 boxErro.style.display = 'block';
                 return false;
             }

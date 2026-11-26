@@ -2,7 +2,7 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <title>Detalhes do Insumo - <%= insumo.descricao %></title>
+    <title>Detalhes do Insumo - <%= insumo.descricao %> | Almoxarifado Atualizado</title>
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -31,11 +31,11 @@
     <main class="main-content">
         <div class="page-header" style="margin-bottom: 20px;">
             <div>
-                <h1>Detalhes e Histórico do Insumo (Sem Vínculo)</h1>
+                <h1>Detalhes e Histórico do Insumo (Almoxarifado Atualizado)</h1>
                 <p style="color:#64748b;">Consulte saldos por unidade, realize movimentações ou audite o histórico completo deste material.</p>
             </div>
             <a href="/insumos-sem-vinculo" class="btn" style="background:#e2e8f0; color:#334155; font-weight:bold;">
-                <i class="fas fa-arrow-left"></i> Voltar para Insumos Sem Vínculo
+                <i class="fas fa-arrow-left"></i> Voltar para Almoxarifado Atualizado
             </a>
         </div>
 
@@ -136,25 +136,37 @@
             <form action="/insumos-sem-vinculo/saida/lote" method="POST" target="_blank" onsubmit="setTimeout(() => window.location.reload(), 1200)" style="display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end;">
                 <input type="hidden" name="return_to" value="/insumos-sem-vinculo/<%= insumo.id %>/detalhes">
                 <input type="hidden" name="selecionados" value="<%= insumo.id %>">
-                <div style="width: 220px;">
-                    <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Origem da Baixa *</label>
+                <div style="width: 210px;">
+                    <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Origem da Baixa <span style="color:#ef4444;">*</span></label>
                     <select name="origem_<%= insumo.id %>" class="form-control" required>
                         <% if (insumo.qtd_sede > 0) { %><option value="SEDE">Almox. Sede (<%= insumo.qtd_sede %> disp.)</option><% } %>
                         <% if (insumo.qtd_complexo > 0) { %><option value="COMPLEXO">Almox. Complexo (<%= insumo.qtd_complexo %> disp.)</option><% } %>
                         <% if (insumo.qtd_regional > 0) { %><option value="REGIONAL">Almox. Regional (<%= insumo.qtd_regional %> disp.)</option><% } %>
                     </select>
                 </div>
-                <div style="width: 140px;">
-                    <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Quantidade *</label>
+                <div style="width: 130px;">
+                    <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Quantidade <span style="color:#ef4444;">*</span></label>
                     <input type="number" name="qtd_<%= insumo.id %>" step="0.01" min="0.01" required class="form-control">
                 </div>
-                <div style="flex: 1; min-width: 220px;">
-                    <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Recebido por (Requisitante) *</label>
+                <div style="flex: 1; min-width: 230px;">
+                    <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Processo de Destino <span style="color:#ef4444;">*</span></label>
+                    <select name="processo_destino" class="form-control" required>
+                        <option value="" disabled selected>Selecione o processo ou Outros...</option>
+                        <% (processos || []).forEach(proc => {
+                            const labelProc = (proc.numero ? proc.numero + ' - ' : '') + (proc.nome || 'Sem Nome');
+                        %>
+                            <option value="<%= labelProc %>"><%= labelProc %></option>
+                        <% }) %>
+                        <option value="Outros">Outros (Processo não listado)</option>
+                    </select>
+                </div>
+                <div style="flex: 1; min-width: 210px;">
+                    <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Recebido por (Requisitante) <span style="color:#ef4444;">*</span></label>
                     <input type="text" name="recebido_por" required placeholder="Nome de quem está retirando" class="form-control">
                 </div>
-                <div style="flex: 1; min-width: 200px;">
-                    <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Observação:</label>
-                    <input type="text" name="observacao" placeholder="Opcional" class="form-control">
+                <div style="flex: 1; min-width: 240px;">
+                    <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Observação / Finalidade <span style="color:#ef4444;">*</span></label>
+                    <input type="text" name="observacao" required placeholder="Preenchimento obrigatório" class="form-control">
                 </div>
                 <div style="display:flex; gap:8px;">
                     <button type="submit" class="btn" style="background:#f59e0b; color:white; font-weight:bold;"><i class="fas fa-file-pdf"></i> Confirmar e Gerar Recibo</button>

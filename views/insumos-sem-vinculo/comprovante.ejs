@@ -2,7 +2,7 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <title>Comprovante de Saída - Lote <%= comprovante.lote_id %></title>
+    <title>Comprovante de Saída - Lote <%= comprovante.lote_id %> | Almoxarifado Atualizado</title>
     <style>
         body { font-family: 'Arial', sans-serif; background: #e2e8f0; margin: 0; padding: 20px; display: flex; justify-content: center; }
         .recibo { background: white; width: 100%; max-width: 800px; padding: 40px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); border: 1px solid #cbd5e1; }
@@ -44,7 +44,7 @@
 
         <div class="recibo">
             <div class="header">
-                <h1>Comprovante de Saída de Material (Sem Vínculo)</h1>
+                <h1>Comprovante de Saída — Almoxarifado Atualizado</h1>
                 <p>Governo do Estado do Maranhão - SEAP / UGTR</p>
                 <p style="margin-top: 10px; font-size: 14px;">
                     <strong>Nº Lote de Saída:</strong> <%= comprovante.lote_id %><br>
@@ -54,8 +54,8 @@
 
             <div class="info-grid">
                 <div class="info-box">
-                    <span class="info-label">Modalidade de Saída</span>
-                    <span class="info-value">Insumos Sem Vínculo de Processo</span>
+                    <span class="info-label">Processo de Destino</span>
+                    <span class="info-value"><%= comprovante.processo_destino || 'Outros' %></span>
                 </div>
                 <div class="info-box">
                     <span class="info-label">Observação / Finalidade</span>

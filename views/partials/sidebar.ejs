@@ -13,41 +13,45 @@
     </div>
 
     <nav class="nav-menu">
-        <!-- BOTÃO ALMOXARIFADO SEDE (DESTACADO NO TOPO) -->
-        <% if (user && user.cargo !== 'solicitante') { %>
-            <div style="margin-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px;">
-                <a href="/almoxarifado" class="nav-item" style="background: #2563eb; color: white; font-weight: 700; border-radius: 6px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-                    <i class="fas fa-warehouse" style="color: #93c5fd;"></i> Almoxarifado Sede (Marcenaria)
-                </a>
-            </div>
-        <% } %>
+        <% if (user && user.cargo === 'Monitor') { %>
+            <!-- ACESSO EXCLUSIVO DO MONITOR -->
+            <a href="/insumos-sem-vinculo" class="nav-item" style="background: #2563eb; color: white; font-weight: 700; border-radius: 6px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                <i class="fas fa-box-open" style="color: #93c5fd;"></i> Almoxarifado Atualizado
+            </a>
+        <% } else { %>
+            <!-- BOTÃO ALMOXARIFADO SEDE (DESTACADO NO TOPO) -->
+            <% if (user && user.cargo !== 'solicitante') { %>
+                <div style="margin-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px;">
+                    <a href="/almoxarifado" class="nav-item" style="background: #2563eb; color: white; font-weight: 700; border-radius: 6px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                        <i class="fas fa-warehouse" style="color: #93c5fd;"></i> Almoxarifado Sede (Marcenaria)
+                    </a>
+                </div>
+            <% } %>
 
-        <!-- Solicitações: Visível apenas para Solicitante e Admin -->
-        <% if (user && (user.cargo === 'solicitante' || user.cargo === 'admin')) { %>
-            <a href="/processos/solicitacoes" class="nav-item"><i class="fas fa-clipboard-check"></i> Solicitações</a>
-        <% } %>
+            <!-- Solicitações: Visível apenas para Solicitante e Admin -->
+            <% if (user && (user.cargo === 'solicitante' || user.cargo === 'admin')) { %>
+                <a href="/processos/solicitacoes" class="nav-item"><i class="fas fa-clipboard-check"></i> Solicitações</a>
+            <% } %>
 
-        <!-- Processos & Demandas -->
-        <% if (user && user.cargo !== 'Monitor') { %>
-            <a href="/processos" class="nav-item"><i class="fas fa-folder-open"></i> Processos & Demandas</a>
-        <% } %>
-        
-        <% if (user && user.cargo !== 'solicitante') { %>
-            <a href="/estoque" class="nav-item"><i class="fas fa-boxes"></i> Almoxarifado</a>
-            <a href="/insumos-sem-vinculo" class="nav-item"><i class="fas fa-box-open"></i> Insumos Sem Vínculo</a>
-            <a href="/estoque/historico" class="nav-item"><i class="fas fa-history"></i> Histórico de Estoque</a>
-            <a href="/envios" class="nav-item"><i class="fas fa-truck-loading"></i> Envios para Produção</a>
+            <!-- Processos & Demandas -->
+            <% if (user) { %>
+                <a href="/processos" class="nav-item"><i class="fas fa-folder-open"></i> Processos & Demandas</a>
+            <% } %>
             
-            <% if (user.cargo !== 'Monitor') { %>
+            <% if (user && user.cargo !== 'solicitante') { %>
+                <a href="/estoque" class="nav-item"><i class="fas fa-boxes"></i> Almoxarifado</a>
+                <a href="/insumos-sem-vinculo" class="nav-item"><i class="fas fa-box-open"></i> Almoxarifado Atualizado</a>
+                <a href="/estoque/historico" class="nav-item"><i class="fas fa-history"></i> Histórico de Estoque</a>
+                <a href="/envios" class="nav-item"><i class="fas fa-truck-loading"></i> Envios para Produção</a>
                 <a href="/balanco" class="nav-item"><i class="fas fa-chart-pie"></i> Balanço Financeiro</a>
                 <a href="/simulador" class="nav-item"><i class="fas fa-vial"></i> Simulador de Produção</a>
             <% } %>
-        <% } %>
-        
-        <% if (user && user.cargo === 'admin') { %>
-            <a href="/admin/usuarios" class="nav-item" style="border-top: 1px solid rgba(255,255,255,0.1); margin-top: 10px; padding-top: 10px;">
-                <i class="fas fa-users-cog"></i> Gestão de Usuários
-            </a>
+            
+            <% if (user && user.cargo === 'admin') { %>
+                <a href="/admin/usuarios" class="nav-item" style="border-top: 1px solid rgba(255,255,255,0.1); margin-top: 10px; padding-top: 10px;">
+                    <i class="fas fa-users-cog"></i> Gestão de Usuários
+                </a>
+            <% } %>
         <% } %>
         
         <a href="/perfil" class="nav-item" style="border-top: 1px solid rgba(255,255,255,0.1); margin-top: 10px; padding-top: 10px;">

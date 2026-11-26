@@ -3,6 +3,21 @@ const supabase = require('../config/db');
 
 class InsumoSemVinculoService {
 
+    static extrairProcessoEObservacao(obsRaw) {
+        const texto = (obsRaw || '').trim();
+        const match = texto.match(/^\[Processo:\s*(.+?)\]\s*(.*)$/i);
+        if (match) {
+            return {
+                processo_destino: match[1].trim(),
+                observacao: match[2].trim() || '-'
+            };
+        }
+        return {
+            processo_destino: 'Sem Vínculo / Não informado',
+            observacao: texto || '-'
+        };
+    }
+
     static async listarOficinas() {
         const { data: oficinas, error } = await supabase
             .schema('orcamento')
@@ -11,6 +26,20 @@ class InsumoSemVinculoService {
             .order('nome');
         if (error) return [];
         return (oficinas || []).sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR'));
+    }
+
+    static async listarProcessos() {
+        const { data: processos, error } = await supabase
+            .schema('insumo')
+            .from('processos')
+            .select('id, numero, nome, status')
+            .not('status', 'in', '("Pendente","Recusado")');
+
+        if (error || !processos) return [];
+
+        return processos.sort((a, b) =>
+            (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { sensitivity: 'base' })
+        );
     }
 
     static async listarTodos() {
@@ -110,12 +139,14 @@ class InsumoSemVinculoService {
         movs.forEach(m => {
             const chaveLote = m.lote_id || String(m.id);
             if (!lotesMap[chaveLote]) {
+                const parsed = this.extrairProcessoEObservacao(m.observacao);
                 lotesMap[chaveLote] = {
                     lote_id: chaveLote,
                     data: m.data_movimentacao,
                     entregue_por: m.responsavel || 'Sistema',
                     recebido_por: m.retirado_por || 'Não informado',
-                    observacao: m.observacao || '-',
+                    processo_destino: parsed.processo_destino,
+                    observacao: parsed.observacao,
                     itens: []
                 };
             }
@@ -408,8 +439,8 @@ class InsumoSemVinculoService {
         return loteId;
     }
 
-    // --- AQUI ALTERAMOS A ASSINATURA PARA ACEITAR O LOTE ID PERSONALIZADO ---
-    static async registrarSaidaLote(loteSaidas, entreguePor, recebidoPor, observacaoGeral, loteIdPersonalizado = null) {
+    // Mantém compatibilidade com chamadas de 5 argumentos e aceita processoDestino como 6º parâmetro
+    static async registrarSaidaLote(loteSaidas, entreguePor, recebidoPor, observacaoGeral, loteIdPersonalizado = null, processoDestino = null) {
         if (!recebidoPor || recebidoPor.trim() === '') {
             throw new Error('É obrigatório informar quem está recebendo/retirando o material.');
         }
@@ -470,6 +501,9 @@ class InsumoSemVinculoService {
             });
         }
 
+        const obsLimpa = observacaoGeral && observacaoGeral.trim() !== '' ? observacaoGeral.trim() : '';
+        const procLimpo = processoDestino && processoDestino.trim() !== '' ? processoDestino.trim() : null;
+
         // 2. Aplica os débitos e grava as movimentações com o mesmo lote_id
         const insercoesMov = [];
         for (const op of operacoesValidadas) {
@@ -486,6 +520,11 @@ class InsumoSemVinculoService {
 
             if (errUpd) throw new Error(`Erro ao debitar estoque: ${errUpd.message}`);
 
+            let observacaoFinal = obsLimpa || `Saída avulsa - Almoxarifado ${op.local}`;
+            if (procLimpo) {
+                observacaoFinal = `[Processo: ${procLimpo}] ${obsLimpa}`;
+            }
+
             insercoesMov.push({
                 insumo_id: op.insumo_id,
                 tipo: 'SAIDA',
@@ -495,9 +534,7 @@ class InsumoSemVinculoService {
                 responsavel: entreguePor,
                 retirado_por: recebidoPor.trim(),
                 lote_id: loteId,
-                observacao: observacaoGeral && observacaoGeral.trim() !== ''
-                    ? observacaoGeral.trim()
-                    : `Saída avulsa - Almoxarifado ${op.local}`
+                observacao: observacaoFinal
             });
         }
 
@@ -562,12 +599,15 @@ class InsumoSemVinculoService {
             };
         });
 
+        const parsed = this.extrairProcessoEObservacao(movs[0].observacao);
+
         return {
             lote_id: movs[0].lote_id || movs[0].id,
             data_movimentacao: movs[0].data_movimentacao,
             entregue_por: movs[0].responsavel || 'Sistema',
             recebido_por: movs[0].retirado_por || 'Não informado',
-            observacao: movs[0].observacao || '-',
+            processo_destino: parsed.processo_destino,
+            observacao: parsed.observacao,
             itens
         };
     }

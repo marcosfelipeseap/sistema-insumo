@@ -4,11 +4,12 @@ const InsumoSemVinculoService = require('../services/insumoSemVinculoService');
 const insumoSemVinculoController = {
     index: async (req, res) => {
         try {
-            const [insumos, oficinas, movimentacoes, lotesSaida] = await Promise.all([
+            const [insumos, oficinas, movimentacoes, lotesSaida, processos] = await Promise.all([
                 InsumoSemVinculoService.listarTodos(),
                 InsumoSemVinculoService.listarOficinas(),
                 InsumoSemVinculoService.listarUltimasMovimentacoes(100),
-                InsumoSemVinculoService.obterHistoricoLotesSaida(50)
+                InsumoSemVinculoService.obterHistoricoLotesSaida(50),
+                InsumoSemVinculoService.listarProcessos()
             ]);
 
             res.render('insumos-sem-vinculo/index', {
@@ -16,33 +17,36 @@ const insumoSemVinculoController = {
                 oficinas,
                 movimentacoes,
                 lotesSaida,
+                processos,
                 user: res.locals.user
             });
         } catch (error) {
-            console.error('Erro ao carregar Insumos Sem Vínculo:', error);
-            res.status(500).send('Erro ao carregar a página de Insumos Sem Vínculo.');
+            console.error('Erro ao carregar Almoxarifado Atualizado:', error);
+            res.status(500).send('Erro ao carregar a página de Almoxarifado Atualizado.');
         }
     },
 
     detalhes: async (req, res) => {
         try {
-            const [insumo, oficinas] = await Promise.all([
+            const [insumo, oficinas, processos] = await Promise.all([
                 InsumoSemVinculoService.obterDetalhesInsumo(req.params.id),
-                InsumoSemVinculoService.listarOficinas()
+                InsumoSemVinculoService.listarOficinas(),
+                InsumoSemVinculoService.listarProcessos()
             ]);
 
             if (!insumo) {
-                req.session.erro = 'Insumo sem vínculo não encontrado.';
+                req.session.erro = 'Insumo não encontrado no Almoxarifado Atualizado.';
                 return res.redirect('/insumos-sem-vinculo');
             }
 
             res.render('insumos-sem-vinculo/detalhes', {
                 insumo,
                 oficinas,
+                processos,
                 user: res.locals.user
             });
         } catch (error) {
-            console.error('Erro ao carregar detalhes do insumo sem vínculo:', error);
+            console.error('Erro ao carregar detalhes do insumo:', error);
             res.status(500).send('Erro ao carregar detalhes do insumo.');
         }
     },
@@ -51,10 +55,10 @@ const insumoSemVinculoController = {
         try {
             const usuario = res.locals.user ? res.locals.user.username : 'Sistema';
             await InsumoSemVinculoService.criarInsumo(req.body, usuario);
-            req.session.sucesso = 'Insumo sem vínculo cadastrado com sucesso!';
+            req.session.sucesso = 'Insumo cadastrado com sucesso no Almoxarifado Atualizado!';
             res.redirect('/insumos-sem-vinculo');
         } catch (error) {
-            console.error('Erro ao criar insumo sem vínculo:', error);
+            console.error('Erro ao criar insumo:', error);
             req.session.erro = error.message;
             res.redirect('/insumos-sem-vinculo');
         }
@@ -70,7 +74,7 @@ const insumoSemVinculoController = {
             req.session.sucesso = 'Insumo atualizado com sucesso!';
             res.redirect(redirectUrl);
         } catch (error) {
-            console.error('Erro ao editar insumo sem vínculo:', error);
+            console.error('Erro ao editar insumo:', error);
             req.session.erro = error.message;
             res.redirect(redirectUrl);
         }
@@ -95,7 +99,7 @@ const insumoSemVinculoController = {
             req.session.sucesso = 'Saldos físicos ajustados com sucesso!';
             res.redirect(`/insumos-sem-vinculo/${id}/detalhes`);
         } catch (error) {
-            console.error('Erro ao ajustar estoque sem vínculo:', error);
+            console.error('Erro ao ajustar estoque:', error);
             req.session.erro = error.message;
             res.redirect(`/insumos-sem-vinculo/${id}/detalhes`);
         }
@@ -143,10 +147,16 @@ const insumoSemVinculoController = {
         const redirectUrl = req.body.return_to || '/insumos-sem-vinculo';
         try {
             const entregue_por = res.locals.user ? res.locals.user.username : 'Sistema';
-            const { selecionados, recebido_por, observacao } = req.body;
+            const { selecionados, recebido_por, processo_destino, observacao } = req.body;
 
             if (!selecionados) {
                 throw new Error('Selecione pelo menos um insumo para registrar a saída.');
+            }
+            if (!processo_destino || processo_destino.trim() === '') {
+                throw new Error('É obrigatório selecionar o Processo de Destino (ou a opção Outros).');
+            }
+            if (!observacao || observacao.trim() === '') {
+                throw new Error('O campo de Observação / Finalidade é obrigatório.');
             }
 
             const idsSelecionados = Array.isArray(selecionados) ? selecionados : [selecionados];
@@ -166,7 +176,9 @@ const insumoSemVinculoController = {
                 loteSaidas,
                 entregue_por,
                 recebido_por,
-                observacao
+                observacao,
+                null,
+                processo_destino
             );
 
             res.redirect(`/insumos-sem-vinculo/comprovante/${loteId}`);
@@ -196,7 +208,7 @@ const insumoSemVinculoController = {
             req.session.sucesso = 'Insumo removido com sucesso!';
             res.redirect('/insumos-sem-vinculo');
         } catch (error) {
-            console.error('Erro ao excluir insumo sem vínculo:', error);
+            console.error('Erro ao excluir insumo:', error);
             req.session.erro = error.message;
             res.redirect('/insumos-sem-vinculo');
         }

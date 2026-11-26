@@ -4,7 +4,7 @@ const supabase = require('../config/db');
 exports.getLogin = (req, res) => {
     // Se o usuário já estiver logado, faz a triagem de redirecionamento padrão
     if (req.session && req.session.user) {
-        if (req.session.user.cargo === 'Monitor') return res.redirect('/estoque');
+        if (req.session.user.cargo === 'Monitor') return res.redirect('/insumos-sem-vinculo');
         return res.redirect('/processos');
     }
     
@@ -47,14 +47,15 @@ exports.postLogin = async (req, res) => {
         loginUsuario: usuario.usuario,
         cargo: usuario.cargo 
     };
+
+    // Monitor sempre vai direto para o Almoxarifado Atualizado
+    if (usuario.cargo === 'Monitor') {
+        return res.redirect('/insumos-sem-vinculo');
+    }
     
     // Lógica de Redirecionamento baseada na escolha do usuário
     if (destino === 'almoxarifado' && usuario.cargo !== 'solicitante') {
         return res.redirect('/almoxarifado');
-    }
-
-    if (usuario.cargo === 'Monitor') {
-        return res.redirect('/estoque');
     }
     
     res.redirect('/processos');
