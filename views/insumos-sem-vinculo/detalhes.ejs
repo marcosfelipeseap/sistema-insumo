@@ -13,7 +13,8 @@
         .table-custom th { background-color: #f8fafc; color: #0f172a; font-weight: bold; font-size: 0.8rem; text-transform: uppercase; }
 
         .form-box { background: white; padding: 20px; border-radius: 10px; border: 1px solid #cbd5e1; margin-bottom: 24px; display: none; }
-        .form-control { padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.94rem; outline: none; width: 100%; }
+        .form-control { padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.94rem; outline: none; width: 100%; box-sizing: border-box; }
+        .form-label { display: block; font-size: 0.84rem; font-weight: 700; color: #334155; margin-bottom: 5px; }
 
         .toast-banner { padding: 14px 18px; border-radius: 8px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
         .toast-sucesso { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
@@ -23,6 +24,22 @@
         .badge-mov-entrada { background: #dcfce7; color: #166534; }
         .badge-mov-saida { background: #fee2e2; color: #991b1b; }
         .badge-mov-ajuste { background: #e0f2fe; color: #0369a1; }
+        .badge-mov-exclusao { background: #f1f5f9; color: #991b1b; border: 1px solid #fca5a5; }
+
+        /* Modais (rodapé sempre fixo e visível) */
+        .modal-overlay { position: fixed; inset: 0; padding: 16px; background: rgba(15, 23, 42, 0.72); z-index: 1100; display: none; align-items: center; justify-content: center; backdrop-filter: blur(3px); }
+        .modal-content { background: white; width: 100%; max-width: 680px; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.22); overflow: hidden; display: flex; flex-direction: column; max-height: calc(100vh - 32px); }
+        .modal-form { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; margin: 0; }
+        .modal-header { padding: 14px 20px; color: white; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 1.05rem; flex-shrink: 0; }
+        .modal-body { padding: 16px 20px; overflow-y: auto; flex: 1; min-height: 0; }
+        .modal-footer { padding: 12px 20px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; flex-shrink: 0; }
+        .close-modal { cursor: pointer; font-size: 1.5rem; opacity: 0.85; line-height: 1; }
+        .close-modal:hover { opacity: 1; }
+
+        .resumo-info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 14px; }
+        .resumo-info-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
+        .resumo-info-label { display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 3px; }
+        .resumo-info-val { font-size: 0.92rem; font-weight: 700; color: #0f172a; word-break: break-word; }
     </style>
 </head>
 <body>
@@ -50,6 +67,19 @@
             <div class="toast-banner toast-erro">
                 <span><i class="fas fa-exclamation-triangle"></i> <%= erro %></span>
                 <button type="button" onclick="this.parentElement.remove()" style="background:none; border:none; color:inherit; cursor:pointer; font-size:1.1rem;">&times;</button>
+            </div>
+        <% } %>
+
+        <% if (insumo.excluido) { %>
+            <div style="background: #fef2f2; border: 2px solid #fca5a5; color: #991b1b; padding: 16px 20px; border-radius: 10px; margin-bottom: 22px;">
+                <div style="font-weight: 800; font-size: 1rem; margin-bottom: 6px;">
+                    <i class="fas fa-ban"></i> ESTE INSUMO FOI APAGADO DO ESTOQUE ATIVO
+                </div>
+                <div style="font-size: 0.9rem;">
+                    <strong>Apagado por:</strong> <%= insumo.excluido_por || 'Admin' %> |
+                    <strong>Data:</strong> <%= insumo.excluido_em ? new Date(insumo.excluido_em).toLocaleString('pt-BR') : '-' %><br>
+                    <strong>Motivo:</strong> <%= insumo.motivo_exclusao || 'Não informado' %>
+                </div>
             </div>
         <% } %>
 
@@ -85,128 +115,139 @@
                     </div>
                 </div>
 
-                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <button type="button" class="btn" style="background:#10b981; color:white; font-weight:bold;" onclick="alternarPainel('painelEntrada')">
-                        <i class="fas fa-arrow-down"></i> Nova Entrada
-                    </button>
-                    <button type="button" class="btn" style="background:#f59e0b; color:white; font-weight:bold;" onclick="alternarPainel('painelSaida')">
-                        <i class="fas fa-arrow-up"></i> Nova Saída + Comprovante
-                    </button>
-                    <% if (user && user.cargo !== 'Monitor') { %>
-                        <button type="button" class="btn" style="background:#0284c7; color:white; font-weight:bold;" onclick="alternarPainel('painelAjuste')">
-                            <i class="fas fa-sliders-h"></i> Ajustar Saldos
+                <% if (!insumo.excluido) { %>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button type="button" class="btn" style="background:#10b981; color:white; font-weight:bold;" onclick="alternarPainel('painelEntrada')">
+                            <i class="fas fa-arrow-down"></i> Nova Entrada
                         </button>
-                    <% } %>
-                </div>
+                        <button type="button" class="btn" style="background:#f59e0b; color:white; font-weight:bold;" onclick="alternarPainel('painelSaida')">
+                            <i class="fas fa-arrow-up"></i> Nova Saída + Comprovante
+                        </button>
+                        <% if (user && user.cargo !== 'Monitor') { %>
+                            <button type="button" class="btn" style="background:#0284c7; color:white; font-weight:bold;" onclick="alternarPainel('painelAjuste')">
+                                <i class="fas fa-sliders-h"></i> Ajustar Saldos
+                            </button>
+                        <% } %>
+                        <% if (user && user.cargo === 'admin') { %>
+                            <button type="button" class="btn" style="background:#dc2626; color:white; font-weight:bold;" onclick="abrirModalExcluir()">
+                                <i class="fas fa-trash-alt"></i> Apagar Insumo
+                            </button>
+                        <% } %>
+                    </div>
+                <% } %>
             </div>
         </div>
 
-        <!-- PAINEL 1: REGISTRAR ENTRADA DESTE INSUMO -->
-        <div id="painelEntrada" class="form-box" style="background: #f0fdf4; border-color: #86efac;">
-            <h3 style="margin-top:0; color:#166534; font-size:1.05rem;"><i class="fas fa-arrow-down"></i> Registrar Entrada para <%= insumo.descricao %></h3>
-            <form action="/insumos-sem-vinculo/entrada/lote" method="POST" style="display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end;">
-                <input type="hidden" name="return_to" value="/insumos-sem-vinculo/<%= insumo.id %>/detalhes">
-                <input type="hidden" name="insumos_ids[]" value="<%= insumo.id %>">
-                <div style="width: 140px;">
-                    <label style="font-size:0.82rem; font-weight:bold; color:#166534;">+ Qtd Sede:</label>
-                    <input type="number" name="qtd_sede[]" step="0.01" min="0" placeholder="0" class="form-control">
-                </div>
-                <div style="width: 140px;">
-                    <label style="font-size:0.82rem; font-weight:bold; color:#166534;">+ Qtd Complexo:</label>
-                    <input type="number" name="qtd_complexo[]" step="0.01" min="0" placeholder="0" class="form-control">
-                </div>
-                <div style="width: 140px;">
-                    <label style="font-size:0.82rem; font-weight:bold; color:#166534;">+ Qtd Regional:</label>
-                    <input type="number" name="qtd_regional[]" step="0.01" min="0" placeholder="0" class="form-control">
-                </div>
-                <div style="flex: 1; min-width: 240px;">
-                    <label style="font-size:0.82rem; font-weight:bold; color:#166534;">Observação:</label>
-                    <input type="text" name="observacao" placeholder="Opcional" class="form-control">
-                </div>
-                <div style="display:flex; gap:8px;">
-                    <button type="submit" class="btn" style="background:#10b981; color:white; font-weight:bold;"><i class="fas fa-save"></i> Confirmar Entrada</button>
-                    <button type="button" class="btn" style="background:#94a3b8; color:white;" onclick="alternarPainel('painelEntrada')">Cancelar</button>
-                </div>
-            </form>
-        </div>
+        <% if (!insumo.excluido) { %>
+            <!-- PAINEL 1: REGISTRAR ENTRADA DESTE INSUMO -->
+            <div id="painelEntrada" class="form-box" style="background: #f0fdf4; border-color: #86efac;">
+                <h3 style="margin-top:0; color:#166534; font-size:1.05rem;"><i class="fas fa-arrow-down"></i> Registrar Entrada para <%= insumo.descricao %></h3>
+                <form id="formEntradaDetalhe" action="/insumos-sem-vinculo/entrada/lote" method="POST" onsubmit="return abrirResumoEntradaDetalhe(event)" style="display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end;">
+                    <input type="hidden" name="return_to" value="/insumos-sem-vinculo/<%= insumo.id %>/detalhes">
+                    <input type="hidden" name="insumos_ids[]" value="<%= insumo.id %>">
+                    <div style="width: 140px;">
+                        <label style="font-size:0.82rem; font-weight:bold; color:#166534;">+ Qtd Sede:</label>
+                        <input type="number" name="qtd_sede[]" id="det_ent_sede" step="0.01" min="0" placeholder="0" class="form-control">
+                    </div>
+                    <div style="width: 140px;">
+                        <label style="font-size:0.82rem; font-weight:bold; color:#166534;">+ Qtd Complexo:</label>
+                        <input type="number" name="qtd_complexo[]" id="det_ent_comp" step="0.01" min="0" placeholder="0" class="form-control">
+                    </div>
+                    <div style="width: 140px;">
+                        <label style="font-size:0.82rem; font-weight:bold; color:#166534;">+ Qtd Regional:</label>
+                        <input type="number" name="qtd_regional[]" id="det_ent_reg" step="0.01" min="0" placeholder="0" class="form-control">
+                    </div>
+                    <div style="flex: 1; min-width: 240px;">
+                        <label style="font-size:0.82rem; font-weight:bold; color:#166534;">Observação:</label>
+                        <input type="text" name="observacao" id="det_ent_obs" placeholder="Opcional" class="form-control">
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button type="submit" class="btn" style="background:#10b981; color:white; font-weight:bold;"><i class="fas fa-clipboard-check"></i> Revisar Entrada</button>
+                        <button type="button" class="btn" style="background:#94a3b8; color:white;" onclick="alternarPainel('painelEntrada')">Cancelar</button>
+                    </div>
+                </form>
+                <div id="erroEntradaDetalhe" style="display:none; margin-top: 10px; background:#fee2e2; color:#991b1b; padding:8px 12px; border-radius:6px; font-weight:600; font-size:0.86rem;"></div>
+            </div>
 
-        <!-- PAINEL 2: REGISTRAR SAÍDA COM COMPROVANTE -->
-        <div id="painelSaida" class="form-box" style="background: #fffbeb; border-color: #fde68a;">
-            <h3 style="margin-top:0; color:#b45309; font-size:1.05rem;"><i class="fas fa-arrow-up"></i> Registrar Saída e Gerar Comprovante</h3>
-            <form action="/insumos-sem-vinculo/saida/lote" method="POST" target="_blank" onsubmit="setTimeout(() => window.location.reload(), 1200)" style="display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end;">
-                <input type="hidden" name="return_to" value="/insumos-sem-vinculo/<%= insumo.id %>/detalhes">
-                <input type="hidden" name="selecionados" value="<%= insumo.id %>">
-                <div style="width: 210px;">
-                    <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Origem da Baixa <span style="color:#ef4444;">*</span></label>
-                    <select name="origem_<%= insumo.id %>" class="form-control" required>
-                        <% if (insumo.qtd_sede > 0) { %><option value="SEDE">Almox. Sede (<%= insumo.qtd_sede %> disp.)</option><% } %>
-                        <% if (insumo.qtd_complexo > 0) { %><option value="COMPLEXO">Almox. Complexo (<%= insumo.qtd_complexo %> disp.)</option><% } %>
-                        <% if (insumo.qtd_regional > 0) { %><option value="REGIONAL">Almox. Regional (<%= insumo.qtd_regional %> disp.)</option><% } %>
-                    </select>
-                </div>
-                <div style="width: 130px;">
-                    <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Quantidade <span style="color:#ef4444;">*</span></label>
-                    <input type="number" name="qtd_<%= insumo.id %>" step="0.01" min="0.01" required class="form-control">
-                </div>
-                <div style="flex: 1; min-width: 230px;">
-                    <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Processo de Destino <span style="color:#ef4444;">*</span></label>
-                    <select name="processo_destino" class="form-control" required>
-                        <option value="" disabled selected>Selecione o processo ou Outros...</option>
-                        <% (processos || []).forEach(proc => {
-                            const labelProc = (proc.numero ? proc.numero + ' - ' : '') + (proc.nome || 'Sem Nome');
-                        %>
-                            <option value="<%= labelProc %>"><%= labelProc %></option>
-                        <% }) %>
-                        <option value="Outros">Outros (Processo não listado)</option>
-                    </select>
-                </div>
-                <div style="flex: 1; min-width: 210px;">
-                    <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Recebido por (Requisitante) <span style="color:#ef4444;">*</span></label>
-                    <input type="text" name="recebido_por" required placeholder="Nome de quem está retirando" class="form-control">
-                </div>
-                <div style="flex: 1; min-width: 240px;">
-                    <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Observação / Finalidade <span style="color:#ef4444;">*</span></label>
-                    <input type="text" name="observacao" required placeholder="Preenchimento obrigatório" class="form-control">
-                </div>
-                <div style="display:flex; gap:8px;">
-                    <button type="submit" class="btn" style="background:#f59e0b; color:white; font-weight:bold;"><i class="fas fa-file-pdf"></i> Confirmar e Gerar Recibo</button>
-                    <button type="button" class="btn" style="background:#94a3b8; color:white;" onclick="alternarPainel('painelSaida')">Cancelar</button>
-                </div>
-            </form>
-        </div>
+            <!-- PAINEL 2: REGISTRAR SAÍDA COM COMPROVANTE -->
+            <div id="painelSaida" class="form-box" style="background: #fffbeb; border-color: #fde68a;">
+                <h3 style="margin-top:0; color:#b45309; font-size:1.05rem;"><i class="fas fa-arrow-up"></i> Registrar Saída e Gerar Comprovante</h3>
+                <form id="formSaidaDetalhe" action="/insumos-sem-vinculo/saida/lote" method="POST" target="_blank" onsubmit="return abrirResumoSaidaDetalhe(event)" style="display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end;">
+                    <input type="hidden" name="return_to" value="/insumos-sem-vinculo/<%= insumo.id %>/detalhes">
+                    <input type="hidden" name="selecionados" value="<%= insumo.id %>">
+                    <div style="width: 210px;">
+                        <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Origem da Baixa <span style="color:#ef4444;">*</span></label>
+                        <select name="origem_<%= insumo.id %>" id="det_sai_origem" class="form-control" required>
+                            <% if (insumo.qtd_sede > 0) { %><option value="SEDE" data-saldo="<%= insumo.qtd_sede %>">Almox. Sede (<%= insumo.qtd_sede %> disp.)</option><% } %>
+                            <% if (insumo.qtd_complexo > 0) { %><option value="COMPLEXO" data-saldo="<%= insumo.qtd_complexo %>">Almox. Complexo (<%= insumo.qtd_complexo %> disp.)</option><% } %>
+                            <% if (insumo.qtd_regional > 0) { %><option value="REGIONAL" data-saldo="<%= insumo.qtd_regional %>">Almox. Regional (<%= insumo.qtd_regional %> disp.)</option><% } %>
+                        </select>
+                    </div>
+                    <div style="width: 130px;">
+                        <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Quantidade <span style="color:#ef4444;">*</span></label>
+                        <input type="number" name="qtd_<%= insumo.id %>" id="det_sai_qtd" step="0.01" min="0.01" required class="form-control">
+                    </div>
+                    <div style="flex: 1; min-width: 230px;">
+                        <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Processo de Destino <span style="color:#ef4444;">*</span></label>
+                        <select name="processo_destino" id="det_sai_processo" class="form-control" required>
+                            <option value="" disabled selected>Selecione o processo ou Outros...</option>
+                            <% (processos || []).forEach(proc => {
+                                const labelProc = (proc.numero ? proc.numero + ' - ' : '') + (proc.nome || 'Sem Nome');
+                            %>
+                                <option value="<%= labelProc %>"><%= labelProc %></option>
+                            <% }) %>
+                            <option value="Outros">Outros (Processo não listado)</option>
+                        </select>
+                    </div>
+                    <div style="flex: 1; min-width: 210px;">
+                        <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Recebido por (Requisitante) <span style="color:#ef4444;">*</span></label>
+                        <input type="text" name="recebido_por" id="det_sai_recebido" required placeholder="Nome de quem está retirando" class="form-control">
+                    </div>
+                    <div style="flex: 1; min-width: 240px;">
+                        <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Observação / Finalidade <span style="color:#ef4444;">*</span></label>
+                        <input type="text" name="observacao" id="det_sai_obs" required placeholder="Preenchimento obrigatório" class="form-control">
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button type="submit" class="btn" style="background:#f59e0b; color:white; font-weight:bold;"><i class="fas fa-clipboard-check"></i> Revisar e Gerar Recibo</button>
+                        <button type="button" class="btn" style="background:#94a3b8; color:white;" onclick="alternarPainel('painelSaida')">Cancelar</button>
+                    </div>
+                </form>
+                <div id="erroSaidaDetalhe" style="display:none; margin-top: 10px; background:#fee2e2; color:#991b1b; padding:8px 12px; border-radius:6px; font-weight:600; font-size:0.86rem;"></div>
+            </div>
 
-        <!-- PAINEL 3: AJUSTE MANUAL DE SALDOS FÍSICOS -->
-        <div id="painelAjuste" class="form-box" style="background: #fef3c7; border-color: #fde68a;">
-            <h3 style="margin-top:0; color:#92400e; font-size:1.05rem;"><i class="fas fa-exclamation-circle"></i> Ajuste Manual de Estoque Físico</h3>
-            <form action="/insumos-sem-vinculo/<%= insumo.id %>/ajustar" method="POST" enctype="multipart/form-data" style="display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end;">
-                <div style="width: 130px;">
-                    <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Sede (Real):</label>
-                    <input type="number" name="qtd_sede" step="0.01" min="0" value="<%= insumo.qtd_sede %>" required class="form-control">
-                </div>
-                <div style="width: 130px;">
-                    <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Complexo (Real):</label>
-                    <input type="number" name="qtd_complexo" step="0.01" min="0" value="<%= insumo.qtd_complexo %>" required class="form-control">
-                </div>
-                <div style="width: 130px;">
-                    <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Regional (Real):</label>
-                    <input type="number" name="qtd_regional" step="0.01" min="0" value="<%= insumo.qtd_regional %>" required class="form-control">
-                </div>
-                <div style="flex: 1; min-width: 240px;">
-                    <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Justificativa / Motivo *</label>
-                    <input type="text" name="justificativa" required placeholder="Ex: Correção de contagem, avaria, etc." class="form-control">
-                </div>
-                <div style="flex: 1; min-width: 230px;">
-                    <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">
-                        Documento PDF <%- (user && user.cargo === 'admin') ? '(Opcional)' : '<span style="color:#ef4444;">*</span>' %>
-                    </label>
-                    <input type="file" name="documento" accept=".pdf" class="form-control" style="background:white; padding:6px;" <%= (user && user.cargo !== 'admin') ? 'required' : '' %>>
-                </div>
-                <div style="display:flex; gap:8px;">
-                    <button type="submit" class="btn" style="background:#10b981; color:white; font-weight:bold;"><i class="fas fa-save"></i> Salvar Ajuste</button>
-                    <button type="button" class="btn" style="background:#94a3b8; color:white;" onclick="alternarPainel('painelAjuste')">Cancelar</button>
-                </div>
-            </form>
-        </div>
+            <!-- PAINEL 3: AJUSTE MANUAL DE SALDOS FÍSICOS -->
+            <div id="painelAjuste" class="form-box" style="background: #fef3c7; border-color: #fde68a;">
+                <h3 style="margin-top:0; color:#92400e; font-size:1.05rem;"><i class="fas fa-exclamation-circle"></i> Ajuste Manual de Estoque Físico</h3>
+                <form action="/insumos-sem-vinculo/<%= insumo.id %>/ajustar" method="POST" enctype="multipart/form-data" style="display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end;">
+                    <div style="width: 130px;">
+                        <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Sede (Real):</label>
+                        <input type="number" name="qtd_sede" step="0.01" min="0" value="<%= insumo.qtd_sede %>" required class="form-control">
+                    </div>
+                    <div style="width: 130px;">
+                        <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Complexo (Real):</label>
+                        <input type="number" name="qtd_complexo" step="0.01" min="0" value="<%= insumo.qtd_complexo %>" required class="form-control">
+                    </div>
+                    <div style="width: 130px;">
+                        <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Regional (Real):</label>
+                        <input type="number" name="qtd_regional" step="0.01" min="0" value="<%= insumo.qtd_regional %>" required class="form-control">
+                    </div>
+                    <div style="flex: 1; min-width: 240px;">
+                        <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Justificativa / Motivo *</label>
+                        <input type="text" name="justificativa" required placeholder="Ex: Correção de contagem, avaria, etc." class="form-control">
+                    </div>
+                    <div style="flex: 1; min-width: 230px;">
+                        <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">
+                            Documento PDF <%- (user && user.cargo === 'admin') ? '(Opcional)' : '<span style="color:#ef4444;">*</span>' %>
+                        </label>
+                        <input type="file" name="documento" accept=".pdf" class="form-control" style="background:white; padding:6px;" <%= (user && user.cargo !== 'admin') ? 'required' : '' %>>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button type="submit" class="btn" style="background:#10b981; color:white; font-weight:bold;"><i class="fas fa-save"></i> Salvar Ajuste</button>
+                        <button type="button" class="btn" style="background:#94a3b8; color:white;" onclick="alternarPainel('painelAjuste')">Cancelar</button>
+                    </div>
+                </form>
+            </div>
+        <% } %>
 
         <!-- TABELA DE HISTÓRICO COMPLETO DESTE INSUMO -->
         <div style="background: #334155; color: white; padding: 14px 18px; border-radius: 10px 10px 0 0; font-weight: bold; display: flex; justify-content: space-between; align-items: center;">
@@ -231,6 +272,7 @@
                             let badgeClass = 'badge-mov-ajuste';
                             if (mov.tipo === 'ENTRADA') badgeClass = 'badge-mov-entrada';
                             else if (mov.tipo === 'SAIDA') badgeClass = 'badge-mov-saida';
+                            else if (mov.tipo === 'EXCLUSAO') badgeClass = 'badge-mov-exclusao';
                         %>
                             <tr>
                                 <td style="font-size: 0.85rem; color: #64748b;">
@@ -283,7 +325,79 @@
         </div>
     </main>
 
+    <!-- MODAL DE RESUMO / SEGUNDA TELA (ENTRADA E SAÍDA) -->
+    <div id="modalResumoDetalhe" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header" id="detResumoHeader" style="background: #1e293b;">
+                <span id="detResumoTitulo"><i class="fas fa-clipboard-check"></i> Conferência Antes de Consolidar</span>
+                <span class="close-modal" onclick="fecharModal('modalResumoDetalhe')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div style="background: #fefce8; border: 1px solid #fde047; color: #854d0e; padding: 10px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; margin-bottom: 14px;">
+                    <i class="fas fa-exclamation-circle"></i> Confira todos os dados abaixo antes de consolidar a movimentação.
+                </div>
+                <div id="detResumoMeta" class="resumo-info-grid"></div>
+                <div id="detResumoDetalhamento" style="border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" style="background:#e2e8f0; color:#334155; font-weight:bold;" onclick="fecharModal('modalResumoDetalhe')">
+                    <i class="fas fa-arrow-left"></i> Voltar e Corrigir
+                </button>
+                <button type="button" id="btnConfirmarDetalhe" class="btn" style="background:#10b981; color:white; font-weight:bold;" onclick="executarConsolidacaoDetalhe()">
+                    <i class="fas fa-check-double"></i> Confirmar Definitivamente
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL APAGAR INSUMO (SOMENTE ADMIN) -->
+    <% if (user && user.cargo === 'admin' && !insumo.excluido) { %>
+        <div id="modalExcluirDetalhe" class="modal-overlay">
+            <div class="modal-content">
+                <div class="modal-header" style="background: #dc2626;">
+                    <span><i class="fas fa-trash-alt"></i> Apagar Insumo (Somente Admin)</span>
+                    <span class="close-modal" onclick="fecharModal('modalExcluirDetalhe')">&times;</span>
+                </div>
+                <form action="/insumos-sem-vinculo/<%= insumo.id %>/excluir" method="POST" class="modal-form" onsubmit="return validarExclusaoDetalhe()">
+                    <div class="modal-body">
+                        <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; color: #991b1b;">
+                            <strong>Atenção:</strong> O insumo <strong><%= insumo.descricao %> (<%= insumo.unidade %>)</strong> será removido do saldo ativo e ficará registrado na seção de <strong>Insumos Apagados</strong> com o motivo abaixo.
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <label class="form-label">Motivo da Exclusão <span style="color:#ef4444;">*</span></label>
+                            <textarea name="motivo_exclusao" id="det_motivo_exclusao" rows="3" class="form-control" placeholder="Informe obrigatoriamente o motivo de apagar este insumo..." required></textarea>
+                        </div>
+                        <div id="erroExcluirDetalhe" style="display:none; background:#fee2e2; color:#991b1b; padding:10px 12px; border-radius:6px; font-weight:600; font-size:0.86rem;"></div>
+                    </div>
+                    <div class="modal-footer" style="justify-content: flex-end;">
+                        <button type="button" class="btn" style="background:#e2e8f0; color:#475569;" onclick="fecharModal('modalExcluirDetalhe')">Cancelar</button>
+                        <button type="submit" class="btn" style="background:#dc2626; color:white; font-weight:bold;"><i class="fas fa-trash-alt"></i> Confirmar Exclusão</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    <% } %>
+
     <script>
+        const INSUMO_INFO = <%- JSON.stringify({
+            descricao: insumo.descricao,
+            unidade: insumo.unidade,
+            qtd_sede: insumo.qtd_sede,
+            qtd_complexo: insumo.qtd_complexo,
+            qtd_regional: insumo.qtd_regional
+        }) %>;
+        const USUARIO_DETALHE = <%- JSON.stringify(user ? user.username : 'Sistema') %>;
+        let operacaoDetalhePendente = null;
+
+        function escaparHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         function alternarPainel(idPainel) {
             ['painelEntrada', 'painelSaida', 'painelAjuste'].forEach(id => {
                 const el = document.getElementById(id);
@@ -294,6 +408,190 @@
                     el.style.display = 'none';
                 }
             });
+        }
+
+        function fecharModal(id) {
+            const el = document.getElementById(id);
+            if (el) el.style.display = 'none';
+            if (id === 'modalResumoDetalhe') {
+                const btn = document.getElementById('btnConfirmarDetalhe');
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        function abrirModalExcluir() {
+            document.getElementById('det_motivo_exclusao').value = '';
+            document.getElementById('erroExcluirDetalhe').style.display = 'none';
+            document.getElementById('modalExcluirDetalhe').style.display = 'flex';
+        }
+
+        function validarExclusaoDetalhe() {
+            const motivo = document.getElementById('det_motivo_exclusao').value.trim();
+            const box = document.getElementById('erroExcluirDetalhe');
+            if (!motivo) {
+                box.textContent = 'Preencha o motivo obrigatório para apagar o insumo.';
+                box.style.display = 'block';
+                return false;
+            }
+            box.style.display = 'none';
+            return true;
+        }
+
+        function abrirResumoEntradaDetalhe(event) {
+            event.preventDefault();
+            const s = parseFloat(document.getElementById('det_ent_sede').value) || 0;
+            const c = parseFloat(document.getElementById('det_ent_comp').value) || 0;
+            const r = parseFloat(document.getElementById('det_ent_reg').value) || 0;
+            const obs = document.getElementById('det_ent_obs').value.trim() || 'Sem observação informada';
+            const boxErro = document.getElementById('erroEntradaDetalhe');
+
+            if (s <= 0 && c <= 0 && r <= 0) {
+                boxErro.textContent = 'Informe uma quantidade maior que zero em pelo menos um almoxarifado.';
+                boxErro.style.display = 'block';
+                return false;
+            }
+            boxErro.style.display = 'none';
+
+            const novoTotal = Number((INSUMO_INFO.qtd_sede + s + INSUMO_INFO.qtd_complexo + c + INSUMO_INFO.qtd_regional + r).toFixed(2));
+
+            document.getElementById('detResumoHeader').style.background = '#10b981';
+            document.getElementById('detResumoTitulo').innerHTML = '<i class="fas fa-arrow-down"></i> Resumo da Entrada — Confira Antes de Salvar';
+            document.getElementById('detResumoMeta').innerHTML = `
+                <div class="resumo-info-box">
+                    <span class="resumo-info-label">Insumo</span>
+                    <span class="resumo-info-val">${escaparHtml(INSUMO_INFO.descricao)} (${escaparHtml(INSUMO_INFO.unidade)})</span>
+                </div>
+                <div class="resumo-info-box">
+                    <span class="resumo-info-label">Registrado Por</span>
+                    <span class="resumo-info-val">${escaparHtml(USUARIO_DETALHE)}</span>
+                </div>
+                <div class="resumo-info-box" style="grid-column: 1 / -1;">
+                    <span class="resumo-info-label">Observação</span>
+                    <span class="resumo-info-val">${escaparHtml(obs)}</span>
+                </div>
+            `;
+            document.getElementById('detResumoDetalhamento').innerHTML = `
+                <table class="table-custom">
+                    <thead>
+                        <tr>
+                            <th style="text-align:center;">+ Sede</th>
+                            <th style="text-align:center;">+ Complexo</th>
+                            <th style="text-align:center;">+ Regional</th>
+                            <th style="text-align:center;">Novo Total Físico</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td style="text-align:center; color:#2563eb; font-weight:700;">${s > 0 ? '+' + s : '-'}</td>
+                            <td style="text-align:center; color:#7c3aed; font-weight:700;">${c > 0 ? '+' + c : '-'}</td>
+                            <td style="text-align:center; color:#0f766e; font-weight:700;">${r > 0 ? '+' + r : '-'}</td>
+                            <td style="text-align:center; font-weight:800; color:#0f172a;">${novoTotal} ${escaparHtml(INSUMO_INFO.unidade)}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            `;
+
+            const btn = document.getElementById('btnConfirmarDetalhe');
+            btn.style.background = '#10b981';
+            btn.innerHTML = '<i class="fas fa-check-double"></i> Confirmar e Salvar Entrada';
+            operacaoDetalhePendente = 'ENTRADA';
+            document.getElementById('modalResumoDetalhe').style.display = 'flex';
+            return false;
+        }
+
+        function abrirResumoSaidaDetalhe(event) {
+            event.preventDefault();
+            const selOrigem = document.getElementById('det_sai_origem');
+            const qtd = parseFloat(document.getElementById('det_sai_qtd').value);
+            const processo = document.getElementById('det_sai_processo').value.trim();
+            const recebido = document.getElementById('det_sai_recebido').value.trim();
+            const obs = document.getElementById('det_sai_obs').value.trim();
+            const boxErro = document.getElementById('erroSaidaDetalhe');
+
+            if (!selOrigem || !selOrigem.value) {
+                boxErro.textContent = 'Não há saldo disponível ou origem selecionada.';
+                boxErro.style.display = 'block';
+                return false;
+            }
+            const opt = selOrigem.options[selOrigem.selectedIndex];
+            const saldoLocal = parseFloat(opt.getAttribute('data-saldo') || '0');
+
+            if (isNaN(qtd) || qtd <= 0 || qtd > saldoLocal) {
+                boxErro.textContent = `Quantidade inválida. Disponível neste local: ${saldoLocal}.`;
+                boxErro.style.display = 'block';
+                return false;
+            }
+            if (!processo || !recebido || !obs) {
+                boxErro.textContent = 'Preencha Processo de Destino, Recebido por e Observação (todos obrigatórios).';
+                boxErro.style.display = 'block';
+                return false;
+            }
+            boxErro.style.display = 'none';
+
+            const mapaLocal = { SEDE: 'Almoxarifado Sede', COMPLEXO: 'Almoxarifado Complexo', REGIONAL: 'Almoxarifado Regional' };
+            const saldoDepois = Number((saldoLocal - qtd).toFixed(2));
+
+            document.getElementById('detResumoHeader').style.background = '#f59e0b';
+            document.getElementById('detResumoTitulo').innerHTML = '<i class="fas fa-arrow-up"></i> Resumo da Saída — Confira Antes de Gerar o Recibo';
+            document.getElementById('detResumoMeta').innerHTML = `
+                <div class="resumo-info-box">
+                    <span class="resumo-info-label">Processo de Destino</span>
+                    <span class="resumo-info-val" style="color:#1d4ed8;">${escaparHtml(processo)}</span>
+                </div>
+                <div class="resumo-info-box">
+                    <span class="resumo-info-label">Entregue Por</span>
+                    <span class="resumo-info-val">${escaparHtml(USUARIO_DETALHE)}</span>
+                </div>
+                <div class="resumo-info-box">
+                    <span class="resumo-info-label">Recebido Por</span>
+                    <span class="resumo-info-val" style="color:#b45309;">${escaparHtml(recebido)}</span>
+                </div>
+                <div class="resumo-info-box" style="grid-column: 1 / -1;">
+                    <span class="resumo-info-label">Observação / Finalidade</span>
+                    <span class="resumo-info-val">${escaparHtml(obs)}</span>
+                </div>
+            `;
+            document.getElementById('detResumoDetalhamento').innerHTML = `
+                <table class="table-custom">
+                    <thead>
+                        <tr>
+                            <th>Insumo</th>
+                            <th>Origem (Baixa)</th>
+                            <th style="text-align:center;">Qtd a Sair</th>
+                            <th style="text-align:center;">Saldo Local (Antes &rarr; Depois)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>${escaparHtml(INSUMO_INFO.descricao)}</strong> (${escaparHtml(INSUMO_INFO.unidade)})</td>
+                            <td>${escaparHtml(mapaLocal[selOrigem.value] || selOrigem.value)}</td>
+                            <td style="text-align:center; font-weight:800; color:#dc2626;">-${qtd} ${escaparHtml(INSUMO_INFO.unidade)}</td>
+                            <td style="text-align:center;">${saldoLocal} &rarr; <strong>${saldoDepois}</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+            `;
+
+            const btn = document.getElementById('btnConfirmarDetalhe');
+            btn.style.background = '#f59e0b';
+            btn.innerHTML = '<i class="fas fa-file-pdf"></i> Confirmar Saída e Gerar Recibo';
+            operacaoDetalhePendente = 'SAIDA';
+            document.getElementById('modalResumoDetalhe').style.display = 'flex';
+            return false;
+        }
+
+        function executarConsolidacaoDetalhe() {
+            const btn = document.getElementById('btnConfirmarDetalhe');
+            btn.disabled = true;
+
+            if (operacaoDetalhePendente === 'ENTRADA') {
+                fecharModal('modalResumoDetalhe');
+                document.getElementById('formEntradaDetalhe').submit();
+            } else if (operacaoDetalhePendente === 'SAIDA') {
+                fecharModal('modalResumoDetalhe');
+                document.getElementById('formSaidaDetalhe').submit();
+                setTimeout(() => window.location.reload(), 1200);
+            }
         }
     </script>
 </body>

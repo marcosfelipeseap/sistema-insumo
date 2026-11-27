@@ -4,12 +4,15 @@ const InsumoSemVinculoService = require('../services/insumoSemVinculoService');
 const insumoSemVinculoController = {
     index: async (req, res) => {
         try {
-            const [insumos, oficinas, movimentacoes, lotesSaida, processos] = await Promise.all([
+            const isAdmin = res.locals.user && res.locals.user.cargo === 'admin';
+
+            const [insumos, oficinas, movimentacoes, lotesSaida, processos, insumosExcluidos] = await Promise.all([
                 InsumoSemVinculoService.listarTodos(),
                 InsumoSemVinculoService.listarOficinas(),
                 InsumoSemVinculoService.listarUltimasMovimentacoes(100),
                 InsumoSemVinculoService.obterHistoricoLotesSaida(50),
-                InsumoSemVinculoService.listarProcessos()
+                InsumoSemVinculoService.listarProcessos(),
+                isAdmin ? InsumoSemVinculoService.listarExcluidos() : Promise.resolve([])
             ]);
 
             res.render('insumos-sem-vinculo/index', {
@@ -18,6 +21,7 @@ const insumoSemVinculoController = {
                 movimentacoes,
                 lotesSaida,
                 processos,
+                insumosExcluidos,
                 user: res.locals.user
             });
         } catch (error) {
@@ -204,11 +208,23 @@ const insumoSemVinculoController = {
 
     excluir: async (req, res) => {
         try {
-            await InsumoSemVinculoService.excluirInsumo(req.params.id);
-            req.session.sucesso = 'Insumo removido com sucesso!';
+            if (!res.locals.user || res.locals.user.cargo !== 'admin') {
+                req.session.erro = 'Acesso negado: somente administradores podem apagar insumos.';
+                return res.redirect('/insumos-sem-vinculo');
+            }
+
+            const usuario = res.locals.user.username || 'Admin';
+            const { motivo_exclusao } = req.body;
+
+            if (!motivo_exclusao || motivo_exclusao.trim() === '') {
+                throw new Error('O motivo para apagar o insumo é obrigatório.');
+            }
+
+            await InsumoSemVinculoService.excluirInsumo(req.params.id, motivo_exclusao, usuario);
+            req.session.sucesso = 'Insumo apagado e registrado na auditoria com sucesso!';
             res.redirect('/insumos-sem-vinculo');
         } catch (error) {
-            console.error('Erro ao excluir insumo:', error);
+            console.error('Erro ao apagar insumo:', error);
             req.session.erro = error.message;
             res.redirect('/insumos-sem-vinculo');
         }

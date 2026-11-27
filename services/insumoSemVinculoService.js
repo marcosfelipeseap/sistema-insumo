@@ -47,9 +47,29 @@ class InsumoSemVinculoService {
             .schema('insumo')
             .from('insumos_sem_vinculo')
             .select('*')
+            .or('excluido.is.null,excluido.eq.false')
             .order('descricao', { ascending: true });
 
         if (error) throw error;
+
+        return (data || []).map(item => ({
+            ...item,
+            qtd_sede: Number(item.qtd_sede || 0),
+            qtd_complexo: Number(item.qtd_complexo || 0),
+            qtd_regional: Number(item.qtd_regional || 0),
+            total_geral: Number(item.qtd_sede || 0) + Number(item.qtd_complexo || 0) + Number(item.qtd_regional || 0)
+        }));
+    }
+
+    static async listarExcluidos() {
+        const { data, error } = await supabase
+            .schema('insumo')
+            .from('insumos_sem_vinculo')
+            .select('*')
+            .eq('excluido', true)
+            .order('excluido_em', { ascending: false });
+
+        if (error) return [];
 
         return (data || []).map(item => ({
             ...item,
@@ -99,7 +119,7 @@ class InsumoSemVinculoService {
         const { data: insumos } = await supabase
             .schema('insumo')
             .from('insumos_sem_vinculo')
-            .select('id, descricao, unidade, ref, oficina');
+            .select('id, descricao, unidade, ref, oficina, excluido');
 
         const mapaInsumos = {};
         (insumos || []).forEach(i => { mapaInsumos[i.id] = i; });
@@ -108,7 +128,7 @@ class InsumoSemVinculoService {
             const ins = mapaInsumos[m.insumo_id] || {};
             return {
                 ...m,
-                insumo_nome: ins.descricao || 'Insumo Removido',
+                insumo_nome: ins.descricao ? (ins.excluido ? `${ins.descricao} [Apagado]` : ins.descricao) : 'Insumo Removido',
                 unidade: ins.unidade || 'UN',
                 ref: ins.ref || '-',
                 oficina: ins.oficina || 'Uso Geral'
@@ -130,7 +150,7 @@ class InsumoSemVinculoService {
         const { data: insumos } = await supabase
             .schema('insumo')
             .from('insumos_sem_vinculo')
-            .select('id, descricao, unidade, ref, oficina');
+            .select('id, descricao, unidade, ref, oficina, excluido');
 
         const mapaInsumos = {};
         (insumos || []).forEach(i => { mapaInsumos[i.id] = i; });
@@ -184,7 +204,8 @@ class InsumoSemVinculoService {
                 oficina: oficina ? oficina.trim() : 'Uso Geral',
                 qtd_sede: sede,
                 qtd_complexo: comp,
-                qtd_regional: reg
+                qtd_regional: reg,
+                excluido: false
             }])
             .select()
             .single();
@@ -250,7 +271,7 @@ class InsumoSemVinculoService {
             .eq('id', id)
             .single();
 
-        if (errBusca || !atual) throw new Error('Insumo não encontrado.');
+        if (errBusca || !atual || atual.excluido) throw new Error('Insumo não encontrado.');
 
         const updates = {
             descricao: descricao.trim(),
@@ -325,7 +346,7 @@ class InsumoSemVinculoService {
             .eq('id', id)
             .single();
 
-        if (error || !atual) throw new Error('Insumo não encontrado.');
+        if (error || !atual || atual.excluido) throw new Error('Insumo não encontrado.');
 
         await this.editarInsumo(
             id,
@@ -367,7 +388,7 @@ class InsumoSemVinculoService {
                 .eq('id', insumoId)
                 .single();
 
-            if (error || !atual) continue;
+            if (error || !atual || atual.excluido) continue;
 
             let sede = Number(atual.qtd_sede || 0);
             let comp = Number(atual.qtd_complexo || 0);
@@ -439,7 +460,6 @@ class InsumoSemVinculoService {
         return loteId;
     }
 
-    // Mantém compatibilidade com chamadas de 5 argumentos e aceita processoDestino como 6º parâmetro
     static async registrarSaidaLote(loteSaidas, entreguePor, recebidoPor, observacaoGeral, loteIdPersonalizado = null, processoDestino = null) {
         if (!recebidoPor || recebidoPor.trim() === '') {
             throw new Error('É obrigatório informar quem está recebendo/retirando o material.');
@@ -451,7 +471,6 @@ class InsumoSemVinculoService {
         const loteId = loteIdPersonalizado || Date.now().toString();
         const operacoesValidadas = [];
 
-        // 1. Valida todos os saldos antes de debitar qualquer item
         for (const item of loteSaidas) {
             const insumoId = Number(item.insumo_id);
             const qtd = Number(item.quantidade);
@@ -471,7 +490,7 @@ class InsumoSemVinculoService {
                 .eq('id', insumoId)
                 .single();
 
-            if (error || !insumo) {
+            if (error || !insumo || insumo.excluido) {
                 throw new Error(`Insumo ID ${insumoId} não encontrado.`);
             }
 
@@ -504,7 +523,6 @@ class InsumoSemVinculoService {
         const obsLimpa = observacaoGeral && observacaoGeral.trim() !== '' ? observacaoGeral.trim() : '';
         const procLimpo = processoDestino && processoDestino.trim() !== '' ? processoDestino.trim() : null;
 
-        // 2. Aplica os débitos e grava as movimentações com o mesmo lote_id
         const insercoesMov = [];
         for (const op of operacoesValidadas) {
             const { error: errUpd } = await supabase
@@ -612,14 +630,50 @@ class InsumoSemVinculoService {
         };
     }
 
-    static async excluirInsumo(id) {
+    static async excluirInsumo(id, motivoExclusao, usuario) {
+        if (!motivoExclusao || motivoExclusao.trim() === '') {
+            throw new Error('É obrigatório informar o motivo para apagar o insumo.');
+        }
+
+        const { data: atual, error: errBusca } = await supabase
+            .schema('insumo')
+            .from('insumos_sem_vinculo')
+            .select('*')
+            .eq('id', id)
+            .single();
+
+        if (errBusca || !atual) {
+            throw new Error('Insumo não encontrado.');
+        }
+
         const { error } = await supabase
             .schema('insumo')
             .from('insumos_sem_vinculo')
-            .delete()
+            .update({
+                excluido: true,
+                motivo_exclusao: motivoExclusao.trim(),
+                excluido_por: usuario || 'Admin',
+                excluido_em: new Date().toISOString(),
+                updated_at: new Date().toISOString()
+            })
             .eq('id', id);
 
-        if (error) throw new Error(`Erro ao excluir insumo: ${error.message}`);
+        if (error) throw new Error(`Erro ao apagar insumo: ${error.message}`);
+
+        // Registra a exclusão no histórico para rastreabilidade completa
+        const saldoTotal = Number(atual.qtd_sede || 0) + Number(atual.qtd_complexo || 0) + Number(atual.qtd_regional || 0);
+        await supabase
+            .schema('insumo')
+            .from('movimentacoes_sem_vinculo')
+            .insert([{
+                insumo_id: id,
+                tipo: 'EXCLUSAO',
+                local: 'GERAL',
+                quantidade: 0,
+                saldo_momento: saldoTotal,
+                responsavel: usuario || 'Admin',
+                observacao: `Insumo apagado. Motivo: ${motivoExclusao.trim()}`
+            }]);
     }
 }
 

@@ -2,7 +2,7 @@
 const express = require('express');
 const router = express.Router();
 const insumoSemVinculoController = require('../controllers/insumoSemVinculoController');
-const { requireRoleAcoes } = require('../middlewares/auth');
+const { requireRoleAcoes, requireAdmin } = require('../middlewares/auth');
 const multer = require('multer');
 const fs = require('fs');
 const path = require('path');
@@ -33,6 +33,6 @@ router.post('/saida/lote', insumoSemVinculoController.registrarSaidaLote);
 
 router.post('/:id/editar', insumoSemVinculoController.editar);
 router.post('/:id/ajustar', requireRoleAcoes, upload.single('documento'), insumoSemVinculoController.ajustarEstoque);
-router.post('/:id/excluir', requireRoleAcoes, insumoSemVinculoController.excluir);
+router.post('/:id/excluir', requireAdmin, insumoSemVinculoController.excluir);
 
 module.exports = router;

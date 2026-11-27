@@ -41,28 +41,33 @@
         .btn-detalhes:hover { background: #334155; color: white; }
         .btn-editar { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
         .btn-editar:hover { background: #0284c7; color: white; }
+        .btn-excluir { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+        .btn-excluir:hover { background: #dc2626; color: white; }
 
         /* Toasts / Alertas Inline */
         .toast-banner { padding: 14px 18px; border-radius: 8px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 0.95rem; }
         .toast-sucesso { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
         .toast-erro { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
 
-        /* Modais */
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.68); z-index: 1000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(3px); }
-        .modal-content { background: white; width: 94%; max-width: 620px; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.18); overflow: hidden; display: flex; flex-direction: column; max-height: 92vh; }
-        .modal-content-xl { max-width: 980px; }
-        .modal-header { padding: 16px 22px; color: white; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 1.1rem; }
-        .modal-body { padding: 20px 22px; overflow-y: auto; }
-        .modal-footer { padding: 14px 22px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-        .close-modal { cursor: pointer; font-size: 1.5rem; opacity: 0.85; }
+        /* Modais (corrigido para rodapé nunca sumir em qualquer resolução/zoom) */
+        .modal-overlay { position: fixed; inset: 0; padding: 16px; background: rgba(15, 23, 42, 0.68); z-index: 1000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(3px); }
+        .modal-overlay-confirm { z-index: 1150; background: rgba(15, 23, 42, 0.78); }
+        .modal-content { background: white; width: 100%; max-width: 640px; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.22); overflow: hidden; display: flex; flex-direction: column; max-height: calc(100vh - 32px); }
+        .modal-content-xl { max-width: 1020px; }
+        .modal-content-lg { max-width: 780px; }
+        .modal-form { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; margin: 0; }
+        .modal-header { padding: 14px 20px; color: white; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 1.05rem; flex-shrink: 0; }
+        .modal-body { padding: 16px 20px; overflow-y: auto; flex: 1; min-height: 0; }
+        .modal-footer { padding: 12px 20px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; flex-shrink: 0; }
+        .close-modal { cursor: pointer; font-size: 1.5rem; opacity: 0.85; line-height: 1; }
         .close-modal:hover { opacity: 1; }
 
         .form-group { margin-bottom: 14px; }
         .form-label { display: block; font-size: 0.84rem; font-weight: 700; color: #334155; margin-bottom: 5px; }
-        .form-control { width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.94rem; outline: none; }
+        .form-control { width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.94rem; outline: none; box-sizing: border-box; }
         .form-control:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12); }
 
-        .input-qtd-lote { width: 95px; padding: 7px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 700; text-align: center; }
+        .input-qtd-lote { width: 92px; padding: 7px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 700; text-align: center; }
         .box-info { display: inline-block; padding: 3px 7px; border-radius: 5px; font-size: 0.73rem; font-weight: bold; margin-right: 3px; margin-bottom: 3px; }
         .box-sede { background: #dbeafe; color: #1d4ed8; }
         .box-comp { background: #ede9fe; color: #6d28d9; }
@@ -75,7 +80,13 @@
         .badge-mov-entrada { background: #dcfce7; color: #166534; }
         .badge-mov-saida { background: #fee2e2; color: #991b1b; }
         .badge-mov-ajuste { background: #e0f2fe; color: #0369a1; }
+        .badge-mov-exclusao { background: #f1f5f9; color: #991b1b; border: 1px solid #fca5a5; }
         .badge-processo { display: inline-block; background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 5px; font-size: 0.76rem; font-weight: 700; margin-top: 4px; }
+
+        .resumo-info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 14px; }
+        .resumo-info-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
+        .resumo-info-label { display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 3px; }
+        .resumo-info-val { font-size: 0.92rem; font-weight: 700; color: #0f172a; word-break: break-word; }
     </style>
 </head>
 <body>
@@ -154,13 +165,13 @@
                 <table class="table-custom">
                     <thead>
                         <tr>
-                            <th style="width: 30%;">Insumo (Clique para Detalhes)</th>
+                            <th style="width: 28%;">Insumo (Clique para Detalhes)</th>
                             <th style="width: 10%;">Ref</th>
-                            <th style="text-align: center; color: #2563eb; width: 9%;">Sede</th>
-                            <th style="text-align: center; color: #8b5cf6; width: 9%;">Complexo</th>
-                            <th style="text-align: center; color: #0f766e; width: 9%;">Regional</th>
+                            <th style="text-align: center; color: #2563eb; width: 8%;">Sede</th>
+                            <th style="text-align: center; color: #8b5cf6; width: 8%;">Complexo</th>
+                            <th style="text-align: center; color: #0f766e; width: 8%;">Regional</th>
                             <th style="text-align: center; background: #f1f5f9; width: 10%;">Total Físico</th>
-                            <th style="text-align: center; width: 23%;">Ações Rápidas</th>
+                            <th style="text-align: center; width: 28%;">Ações Rápidas</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -207,6 +218,13 @@
                                             title="Editar Cadastro">
                                             <i class="fas fa-edit"></i>
                                         </button>
+                                        <% if (user && user.cargo === 'admin') { %>
+                                            <button type="button" class="btn-action btn-excluir"
+                                                onclick='abrirModalExcluir(<%- JSON.stringify({ id: item.id, descricao: item.descricao, unidade: item.unidade, total_geral: item.total_geral }) %>)'
+                                                title="Apagar Insumo (Somente Admin)">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </button>
+                                        <% } %>
                                     </div>
                                 </td>
                             </tr>
@@ -310,6 +328,7 @@
                                 let badgeClass = 'badge-mov-ajuste';
                                 if (m.tipo === 'ENTRADA') badgeClass = 'badge-mov-entrada';
                                 else if (m.tipo === 'SAIDA') badgeClass = 'badge-mov-saida';
+                                else if (m.tipo === 'EXCLUSAO') badgeClass = 'badge-mov-exclusao';
                             %>
                                 <tr>
                                     <td style="font-size: 0.84rem; color: #64748b;">
@@ -369,6 +388,66 @@
                 </table>
             </div>
         </div>
+
+        <!-- 4. AUDITORIA DE INSUMOS APAGADOS (VISÍVEL SOMENTE PARA ADMIN) -->
+        <% if (user && user.cargo === 'admin') { %>
+            <div class="card-panel" style="border-color: #fecaca;">
+                <div class="card-header-custom" style="background: #991b1b;">
+                    <span><i class="fas fa-trash-restore-alt"></i> Insumos Apagados (Auditoria Exclusiva de Administradores)</span>
+                    <span style="font-size: 0.82rem; font-weight: normal; color: #fecaca;"><%= (insumosExcluidos || []).length %> registro(s)</span>
+                </div>
+                <div class="table-responsive" style="max-height: 360px; overflow-y: auto;">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th style="width: 24%;">Insumo Apagado</th>
+                                <th style="width: 18%;">Saldos ao Apagar</th>
+                                <th style="width: 20%;">Apagado Por / Data</th>
+                                <th style="width: 38%;">Motivo da Exclusão</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (insumosExcluidos && insumosExcluidos.length > 0) { %>
+                                <% insumosExcluidos.forEach(ex => { %>
+                                    <tr style="background: #fff5f5;">
+                                        <td>
+                                            <strong style="color: #7f1d1d;"><%= ex.descricao %> (<%= ex.unidade %>)</strong>
+                                            <div style="font-size: 0.78rem; color: #64748b;">Ref: <%= ex.ref || 'S/REF' %> | <%= ex.oficina || 'Uso Geral' %></div>
+                                            <a href="/insumos-sem-vinculo/<%= ex.id %>/detalhes" style="font-size: 0.75rem; color: #2563eb; text-decoration: none; font-weight: 600;">
+                                                <i class="fas fa-history"></i> Ver Histórico Antigo
+                                            </a>
+                                        </td>
+                                        <td>
+                                            <span class="box-info box-sede">S: <%= ex.qtd_sede %></span>
+                                            <span class="box-info box-comp">C: <%= ex.qtd_complexo %></span>
+                                            <span class="box-info box-regional">R: <%= ex.qtd_regional %></span>
+                                            <div style="font-size: 0.78rem; font-weight: 700; color: #334155; margin-top: 3px;">Total: <%= ex.total_geral %> <%= ex.unidade %></div>
+                                        </td>
+                                        <td style="font-size: 0.85rem;">
+                                            <div><strong><%= ex.excluido_por || 'Admin' %></strong></div>
+                                            <div style="color: #64748b; font-size: 0.8rem;">
+                                                <%= ex.excluido_em ? new Date(ex.excluido_em).toLocaleString('pt-BR') : '-' %>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div style="background: #fee2e2; color: #7f1d1d; padding: 8px 10px; border-radius: 6px; border: 1px solid #fca5a5; font-size: 0.88rem; font-weight: 600;">
+                                                <%= ex.motivo_exclusao || 'Motivo não informado' %>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <% }) %>
+                            <% } else { %>
+                                <tr>
+                                    <td colspan="4" style="text-align: center; color: #64748b; padding: 26px;">
+                                        Nenhum insumo foi apagado até o momento.
+                                    </td>
+                                </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        <% } %>
     </main>
 
     <!-- MODAL 1: CRIAR NOVO INSUMO -->
@@ -378,7 +457,7 @@
                 <span><i class="fas fa-plus-circle"></i> Cadastrar Novo Insumo — Almoxarifado Atualizado</span>
                 <span class="close-modal" onclick="fecharModal('modalCadastro')">&times;</span>
             </div>
-            <form action="/insumos-sem-vinculo/criar" method="POST">
+            <form action="/insumos-sem-vinculo/criar" method="POST" class="modal-form">
                 <div class="modal-body">
                     <div class="form-group">
                         <label class="form-label">Descrição / Nome do Material <span style="color:#ef4444;">*</span></label>
@@ -438,7 +517,7 @@
                 <span><i class="fas fa-edit"></i> Editar Insumo — Almoxarifado Atualizado</span>
                 <span class="close-modal" onclick="fecharModal('modalEditar')">&times;</span>
             </div>
-            <form id="formEditarInsumo" method="POST">
+            <form id="formEditarInsumo" method="POST" class="modal-form">
                 <div class="modal-body">
                     <div class="form-group">
                         <label class="form-label">Descrição / Nome do Material <span style="color:#ef4444;">*</span></label>
@@ -479,24 +558,32 @@
                 <span><i class="fas fa-dolly-flatbed"></i> Registrar Entradas (Única ou em Lote)</span>
                 <span class="close-modal" onclick="fecharModal('modalEntradaLote')">&times;</span>
             </div>
-            <form action="/insumos-sem-vinculo/entrada/lote" method="POST" onsubmit="return validarEntradaLote()">
+            <form action="/insumos-sem-vinculo/entrada/lote" method="POST" id="formEntradaLote" class="modal-form" onsubmit="return abrirResumoEntrada(event)">
                 <div class="modal-body">
-                    <input type="text" id="buscaModalEntrada" class="form-control" placeholder="🔍 Filtrar insumos na lista de entrada..." oninput="filtrarTabelaModalEntrada()" style="margin-bottom: 12px;">
+                    <input type="text" id="buscaModalEntrada" class="form-control" placeholder="🔍 Filtrar insumos na lista de entrada..." oninput="filtrarTabelaModalEntrada()" style="margin-bottom: 10px;">
 
-                    <div class="table-responsive" style="max-height: 46vh; border: 1px solid #e2e8f0; border-radius: 8px;">
+                    <div class="table-responsive" style="max-height: 44vh; border: 1px solid #e2e8f0; border-radius: 8px;">
                         <table class="table-custom">
                             <thead>
                                 <tr>
                                     <th style="width: 36%;">Insumo</th>
-                                    <th style="width: 12%;">Saldos Atuais</th>
-                                    <th style="text-align: center; color: #2563eb; width: 17%;">+ Entrada Sede</th>
-                                    <th style="text-align: center; color: #8b5cf6; width: 17%;">+ Entrada Complexo</th>
-                                    <th style="text-align: center; color: #0f766e; width: 18%;">+ Entrada Regional</th>
+                                    <th style="width: 15%;">Saldos Atuais</th>
+                                    <th style="text-align: center; color: #2563eb; width: 16%;">+ Entrada Sede</th>
+                                    <th style="text-align: center; color: #8b5cf6; width: 16%;">+ Entrada Complexo</th>
+                                    <th style="text-align: center; color: #0f766e; width: 17%;">+ Entrada Regional</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <% insumos.forEach(item => { %>
-                                    <tr class="tr-modal-entrada" id="tr_ent_<%= item.id %>" data-busca="<%= (item.descricao + ' ' + (item.ref || '') + ' ' + (item.oficina || '')).toLowerCase() %>">
+                                    <tr class="tr-modal-entrada"
+                                        id="tr_ent_<%= item.id %>"
+                                        data-id="<%= item.id %>"
+                                        data-descricao="<%= item.descricao %>"
+                                        data-unidade="<%= item.unidade %>"
+                                        data-sede-atual="<%= item.qtd_sede %>"
+                                        data-comp-atual="<%= item.qtd_complexo %>"
+                                        data-reg-atual="<%= item.qtd_regional %>"
+                                        data-busca="<%= (item.descricao + ' ' + (item.ref || '') + ' ' + (item.oficina || '')).toLowerCase() %>">
                                         <td>
                                             <input type="hidden" name="insumos_ids[]" value="<%= item.id %>">
                                             <strong><%= item.descricao %></strong> (<%= item.unidade %>)
@@ -508,13 +595,13 @@
                                             <span class="box-info box-regional">R: <%= item.qtd_regional %></span>
                                         </td>
                                         <td style="text-align: center;">
-                                            <input type="number" name="qtd_sede[]" id="ent_sede_<%= item.id %>" step="0.01" min="0" placeholder="0" class="input-qtd-lote input-ent-valor" style="border-color: #bfdbfe;">
+                                            <input type="number" name="qtd_sede[]" id="ent_sede_<%= item.id %>" step="0.01" min="0" placeholder="0" class="input-qtd-lote input-ent-valor input-ent-sede" style="border-color: #bfdbfe;">
                                         </td>
                                         <td style="text-align: center;">
-                                            <input type="number" name="qtd_complexo[]" step="0.01" min="0" placeholder="0" class="input-qtd-lote input-ent-valor" style="border-color: #ddd6fe;">
+                                            <input type="number" name="qtd_complexo[]" id="ent_comp_<%= item.id %>" step="0.01" min="0" placeholder="0" class="input-qtd-lote input-ent-valor input-ent-comp" style="border-color: #ddd6fe;">
                                         </td>
                                         <td style="text-align: center;">
-                                            <input type="number" name="qtd_regional[]" step="0.01" min="0" placeholder="0" class="input-qtd-lote input-ent-valor" style="border-color: #99f6e4;">
+                                            <input type="number" name="qtd_regional[]" id="ent_reg_<%= item.id %>" step="0.01" min="0" placeholder="0" class="input-qtd-lote input-ent-valor input-ent-reg" style="border-color: #99f6e4;">
                                         </td>
                                     </tr>
                                 <% }) %>
@@ -524,16 +611,16 @@
 
                     <div style="margin-top: 12px;">
                         <label class="form-label">Observação da Entrada (Opcional):</label>
-                        <input type="text" name="observacao" class="form-control" placeholder="Ex: Recebimento de nota fiscal, reposição mensal, etc.">
+                        <input type="text" name="observacao" id="entrada_observacao" class="form-control" placeholder="Ex: Recebimento de nota fiscal, reposição mensal, etc.">
                     </div>
 
                     <div id="erroEntradaLote" style="display:none; margin-top: 10px; background:#fee2e2; color:#991b1b; padding:10px 12px; border-radius:6px; font-weight:600; font-size:0.86rem;"></div>
                 </div>
                 <div class="modal-footer">
-                    <span style="font-size: 0.82rem; color: #64748b;">Preencha apenas as quantidades dos itens que estão entrando.</span>
+                    <span style="font-size: 0.82rem; color: #64748b;">Na próxima tela você revisará o resumo antes de gravar.</span>
                     <div style="display: flex; gap: 10px;">
                         <button type="button" class="btn" style="background:#e2e8f0; color:#475569;" onclick="fecharModal('modalEntradaLote')">Cancelar</button>
-                        <button type="submit" class="btn" style="background:#10b981; color:white; font-weight:bold;"><i class="fas fa-save"></i> Confirmar e Salvar Entradas</button>
+                        <button type="submit" class="btn" style="background:#10b981; color:white; font-weight:bold;"><i class="fas fa-clipboard-check"></i> Revisar Entrada</button>
                     </div>
                 </div>
             </form>
@@ -547,11 +634,11 @@
                 <span><i class="fas fa-truck-loading"></i> Registrar Saída (Única ou em Lote) e Gerar Comprovante</span>
                 <span class="close-modal" onclick="fecharModal('modalSaidaLote')">&times;</span>
             </div>
-            <form action="/insumos-sem-vinculo/saida/lote" method="POST" id="formSaidaLote" target="_blank" onsubmit="return submeterSaidaComRecibo()">
+            <form action="/insumos-sem-vinculo/saida/lote" method="POST" id="formSaidaLote" target="_blank" class="modal-form" onsubmit="return abrirResumoSaida(event)">
                 <div class="modal-body">
-                    <input type="text" id="buscaModalSaida" class="form-control" placeholder="🔍 Filtrar insumos disponíveis para saída..." oninput="filtrarTabelaModalSaida()" style="margin-bottom: 12px;">
+                    <input type="text" id="buscaModalSaida" class="form-control" placeholder="🔍 Filtrar insumos disponíveis para saída..." oninput="filtrarTabelaModalSaida()" style="margin-bottom: 10px;">
 
-                    <div class="table-responsive" style="max-height: 38vh; border: 1px solid #e2e8f0; border-radius: 8px;">
+                    <div class="table-responsive" style="max-height: 34vh; border: 1px solid #e2e8f0; border-radius: 8px;">
                         <table class="table-custom">
                             <thead>
                                 <tr>
@@ -564,7 +651,11 @@
                             </thead>
                             <tbody>
                                 <% insumos.forEach(item => { %>
-                                    <tr class="tr-modal-saida row-saida-disabled" id="tr_sai_<%= item.id %>" data-busca="<%= (item.descricao + ' ' + (item.ref || '') + ' ' + (item.oficina || '')).toLowerCase() %>">
+                                    <tr class="tr-modal-saida row-saida-disabled"
+                                        id="tr_sai_<%= item.id %>"
+                                        data-descricao="<%= item.descricao %>"
+                                        data-unidade="<%= item.unidade %>"
+                                        data-busca="<%= (item.descricao + ' ' + (item.ref || '') + ' ' + (item.oficina || '')).toLowerCase() %>">
                                         <td style="text-align: center;">
                                             <% if (item.total_geral > 0) { %>
                                                 <input type="checkbox" name="selecionados" value="<%= item.id %>" id="chk_sai_<%= item.id %>" class="chk-saida-lote" style="transform: scale(1.35); accent-color: #f59e0b; cursor: pointer;" onchange="toggleLinhaSaida('<%= item.id %>')">
@@ -599,7 +690,7 @@
                         </table>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; background: #f8fafc; padding: 14px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
                         <div>
                             <label class="form-label"><i class="fas fa-folder-open"></i> Processo de Destino <span style="color:#ef4444;">*</span></label>
                             <select name="processo_destino" id="saida_processo_destino" class="form-control" style="border: 2px solid #f59e0b;" required>
@@ -626,18 +717,93 @@
                 </div>
                 <div class="modal-footer">
                     <span style="font-size: 0.82rem; color: #64748b;">
-                        <i class="fas fa-print"></i> O Comprovante de Saída será aberto automaticamente em uma nova aba para impressão/PDF.
+                        <i class="fas fa-shield-alt"></i> Você revisará todos os dados em uma segunda tela antes de emitir o comprovante.
                     </span>
                     <div style="display: flex; gap: 10px;">
                         <button type="button" class="btn" style="background:#e2e8f0; color:#475569;" onclick="fecharModal('modalSaidaLote')">Cancelar</button>
-                        <button type="submit" class="btn" style="background:#f59e0b; color:white; font-weight:bold;"><i class="fas fa-file-pdf"></i> Confirmar Saída e Gerar Comprovante</button>
+                        <button type="submit" class="btn" style="background:#f59e0b; color:white; font-weight:bold;"><i class="fas fa-clipboard-check"></i> Revisar Saída e Gerar Comprovante</button>
                     </div>
                 </div>
             </form>
         </div>
     </div>
 
+    <!-- MODAL 5: SEGUNDA TELA DE CONFIRMAÇÃO / RESUMO (ENTRADA E SAÍDA) -->
+    <div id="modalConfirmacaoResumo" class="modal-overlay modal-overlay-confirm">
+        <div class="modal-content modal-content-lg">
+            <div class="modal-header" id="resumoHeader" style="background: #1e293b;">
+                <span id="resumoTitulo"><i class="fas fa-clipboard-check"></i> Conferência Antes de Consolidar</span>
+                <span class="close-modal" onclick="fecharModal('modalConfirmacaoResumo')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div id="resumoAlertaTopo" style="background: #fefce8; border: 1px solid #fde047; color: #854d0e; padding: 10px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; margin-bottom: 14px;">
+                    <i class="fas fa-exclamation-circle"></i> Confira cuidadosamente todos os itens e quantidades abaixo antes de consolidar a movimentação.
+                </div>
+
+                <div id="resumoMetadados" class="resumo-info-grid"></div>
+
+                <div class="table-responsive" style="max-height: 36vh; border: 1px solid #e2e8f0; border-radius: 8px;">
+                    <table class="table-custom">
+                        <thead id="resumoThead"></thead>
+                        <tbody id="resumoTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" style="background:#e2e8f0; color:#334155; font-weight: bold;" onclick="fecharModal('modalConfirmacaoResumo')">
+                    <i class="fas fa-arrow-left"></i> Voltar e Corrigir
+                </button>
+                <button type="button" id="btnConfirmarConsolidacao" class="btn" style="background:#10b981; color:white; font-weight:bold;" onclick="executarEnvioConsolidado()">
+                    <i class="fas fa-check-double"></i> Confirmar Definitivamente
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 6: APAGAR INSUMO COM MOTIVO OBRIGATÓRIO (SOMENTE ADMIN) -->
+    <% if (user && user.cargo === 'admin') { %>
+        <div id="modalExcluir" class="modal-overlay">
+            <div class="modal-content">
+                <div class="modal-header" style="background: #dc2626;">
+                    <span><i class="fas fa-trash-alt"></i> Apagar Insumo (Somente Admin)</span>
+                    <span class="close-modal" onclick="fecharModal('modalExcluir')">&times;</span>
+                </div>
+                <form id="formExcluirInsumo" method="POST" class="modal-form" onsubmit="return validarExclusaoInsumo()">
+                    <div class="modal-body">
+                        <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; color: #991b1b;">
+                            <strong>Atenção:</strong> Você está prestes a apagar o insumo abaixo do saldo ativo. Ele ficará registrado na seção de <strong>Insumos Apagados</strong> com o seu nome e motivo.
+                            <div id="excluir_nome_insumo" style="margin-top: 8px; font-size: 1rem; color: #7f1d1d; font-weight: 800;"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Motivo da Exclusão <span style="color:#ef4444;">*</span></label>
+                            <textarea name="motivo_exclusao" id="excluir_motivo" rows="3" class="form-control" placeholder="Informe obrigatoriamente o motivo de apagar este insumo (ex: item duplicado, cadastro incorreto, descontinuado...)" required></textarea>
+                        </div>
+
+                        <div id="erroExcluirInsumo" style="display:none; background:#fee2e2; color:#991b1b; padding:10px 12px; border-radius:6px; font-weight:600; font-size:0.86rem;"></div>
+                    </div>
+                    <div class="modal-footer" style="justify-content: flex-end;">
+                        <button type="button" class="btn" style="background:#e2e8f0; color:#475569;" onclick="fecharModal('modalExcluir')">Cancelar</button>
+                        <button type="submit" class="btn" style="background:#dc2626; color:white; font-weight:bold;"><i class="fas fa-trash-alt"></i> Confirmar Exclusão</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    <% } %>
+
     <script>
+        const USUARIO_ATUAL = <%- JSON.stringify(user ? user.username : 'Sistema') %>;
+        let operacaoPendente = null; // 'ENTRADA' | 'SAIDA'
+
+        function escaparHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         function abrirModalCadastro() {
             document.getElementById('modalCadastro').style.display = 'flex';
         }
@@ -651,9 +817,32 @@
             document.getElementById('modalEditar').style.display = 'flex';
         }
 
+        function abrirModalExcluir(item) {
+            const form = document.getElementById('formExcluirInsumo');
+            if (!form) return;
+            form.action = `/insumos-sem-vinculo/${item.id}/excluir`;
+            document.getElementById('excluir_nome_insumo').textContent = `${item.descricao} (${item.unidade}) — Saldo atual: ${item.total_geral}`;
+            document.getElementById('excluir_motivo').value = '';
+            document.getElementById('erroExcluirInsumo').style.display = 'none';
+            document.getElementById('modalExcluir').style.display = 'flex';
+        }
+
+        function validarExclusaoInsumo() {
+            const motivo = document.getElementById('excluir_motivo').value.trim();
+            const box = document.getElementById('erroExcluirInsumo');
+            if (!motivo) {
+                box.textContent = 'Preencha o motivo obrigatório para apagar o insumo.';
+                box.style.display = 'block';
+                return false;
+            }
+            box.style.display = 'none';
+            return true;
+        }
+
         function abrirModalEntradaLote(insumoIdFoco = null) {
             document.getElementById('buscaModalEntrada').value = '';
             document.getElementById('erroEntradaLote').style.display = 'none';
+            document.getElementById('entrada_observacao').value = '';
             document.querySelectorAll('.input-ent-valor').forEach(inp => inp.value = '');
             filtrarTabelaModalEntrada();
             document.getElementById('modalEntradaLote').style.display = 'flex';
@@ -674,19 +863,85 @@
             });
         }
 
-        function validarEntradaLote() {
-            let algumPreenchido = false;
-            document.querySelectorAll('.input-ent-valor').forEach(inp => {
-                if (parseFloat(inp.value) > 0) algumPreenchido = true;
-            });
+        function abrirResumoEntrada(event) {
+            event.preventDefault();
             const boxErro = document.getElementById('erroEntradaLote');
-            if (!algumPreenchido) {
+            const itensResumo = [];
+
+            document.querySelectorAll('.tr-modal-entrada').forEach(tr => {
+                const s = parseFloat(tr.querySelector('.input-ent-sede').value) || 0;
+                const c = parseFloat(tr.querySelector('.input-ent-comp').value) || 0;
+                const r = parseFloat(tr.querySelector('.input-ent-reg').value) || 0;
+
+                if (s > 0 || c > 0 || r > 0) {
+                    const sAtual = parseFloat(tr.getAttribute('data-sede-atual')) || 0;
+                    const cAtual = parseFloat(tr.getAttribute('data-comp-atual')) || 0;
+                    const rAtual = parseFloat(tr.getAttribute('data-reg-atual')) || 0;
+                    itensResumo.push({
+                        descricao: tr.getAttribute('data-descricao'),
+                        unidade: tr.getAttribute('data-unidade'),
+                        s, c, r,
+                        sNovo: sAtual + s,
+                        cNovo: cAtual + c,
+                        rNovo: rAtual + r
+                    });
+                }
+            });
+
+            if (itensResumo.length === 0) {
                 boxErro.textContent = 'Preencha uma quantidade maior que zero em pelo menos um insumo.';
                 boxErro.style.display = 'block';
                 return false;
             }
             boxErro.style.display = 'none';
-            return true;
+
+            const obs = document.getElementById('entrada_observacao').value.trim() || 'Sem observação informada';
+
+            document.getElementById('resumoHeader').style.background = '#10b981';
+            document.getElementById('resumoTitulo').innerHTML = '<i class="fas fa-dolly-flatbed"></i> Resumo da Entrada — Confira Antes de Confirmar';
+
+            document.getElementById('resumoMetadados').innerHTML = `
+                <div class="resumo-info-box">
+                    <span class="resumo-info-label">Operação</span>
+                    <span class="resumo-info-val" style="color:#059669;">ENTRADA NO ESTOQUE (${itensResumo.length} item(ns))</span>
+                </div>
+                <div class="resumo-info-box">
+                    <span class="resumo-info-label">Registrado Por</span>
+                    <span class="resumo-info-val">${escaparHtml(USUARIO_ATUAL)}</span>
+                </div>
+                <div class="resumo-info-box" style="grid-column: 1 / -1;">
+                    <span class="resumo-info-label">Observação</span>
+                    <span class="resumo-info-val">${escaparHtml(obs)}</span>
+                </div>
+            `;
+
+            document.getElementById('resumoThead').innerHTML = `
+                <tr>
+                    <th>Insumo</th>
+                    <th style="text-align:center;">+ Sede</th>
+                    <th style="text-align:center;">+ Complexo</th>
+                    <th style="text-align:center;">+ Regional</th>
+                    <th style="text-align:center;">Novo Total</th>
+                </tr>
+            `;
+
+            document.getElementById('resumoTbody').innerHTML = itensResumo.map(it => `
+                <tr>
+                    <td><strong>${escaparHtml(it.descricao)}</strong> (${escaparHtml(it.unidade)})</td>
+                    <td style="text-align:center; color:#2563eb; font-weight:700;">${it.s > 0 ? '+' + it.s : '-'}</td>
+                    <td style="text-align:center; color:#7c3aed; font-weight:700;">${it.c > 0 ? '+' + it.c : '-'}</td>
+                    <td style="text-align:center; color:#0f766e; font-weight:700;">${it.r > 0 ? '+' + it.r : '-'}</td>
+                    <td style="text-align:center; font-weight:800; color:#0f172a;">${Number((it.sNovo + it.cNovo + it.rNovo).toFixed(2))} ${escaparHtml(it.unidade)}</td>
+                </tr>
+            `).join('');
+
+            const btnConf = document.getElementById('btnConfirmarConsolidacao');
+            btnConf.style.background = '#10b981';
+            btnConf.innerHTML = '<i class="fas fa-check-double"></i> Confirmar e Salvar Entradas';
+
+            operacaoPendente = 'ENTRADA';
+            document.getElementById('modalConfirmacaoResumo').style.display = 'flex';
+            return false;
         }
 
         function abrirModalSaidaLote(insumoIdPreSelecionado = null) {
@@ -772,7 +1027,8 @@
             }
         }
 
-        function submeterSaidaComRecibo() {
+        function abrirResumoSaida(event) {
+            event.preventDefault();
             const selecionados = document.querySelectorAll('.chk-saida-lote:checked');
             const boxErro = document.getElementById('erroSaidaLote');
 
@@ -782,8 +1038,12 @@
                 return false;
             }
 
+            const mapaLocal = { SEDE: 'Almoxarifado Sede', COMPLEXO: 'Almoxarifado Complexo', REGIONAL: 'Almoxarifado Regional' };
+            const itensResumo = [];
+
             for (const chk of selecionados) {
                 const id = chk.value;
+                const tr = document.getElementById('tr_sai_' + id);
                 const sel = document.getElementById('origem_sai_' + id);
                 const qtd = document.getElementById('qtd_sai_' + id);
                 const val = parseFloat(qtd.value);
@@ -799,6 +1059,18 @@
                     boxErro.style.display = 'block';
                     return false;
                 }
+
+                const opt = sel.options[sel.selectedIndex];
+                const saldoLocal = parseFloat(opt.getAttribute('data-saldo') || '0');
+
+                itensResumo.push({
+                    descricao: tr.getAttribute('data-descricao'),
+                    unidade: tr.getAttribute('data-unidade'),
+                    origemLabel: mapaLocal[sel.value] || sel.value,
+                    qtd: val,
+                    saldoAntes: saldoLocal,
+                    saldoDepois: Number((saldoLocal - val).toFixed(2))
+                });
             }
 
             const processoDestino = document.getElementById('saida_processo_destino').value.trim();
@@ -823,15 +1095,83 @@
             }
 
             boxErro.style.display = 'none';
-            setTimeout(() => {
+
+            document.getElementById('resumoHeader').style.background = '#f59e0b';
+            document.getElementById('resumoTitulo').innerHTML = '<i class="fas fa-truck-loading"></i> Resumo da Saída — Confira Antes de Gerar o Comprovante';
+
+            document.getElementById('resumoMetadados').innerHTML = `
+                <div class="resumo-info-box">
+                    <span class="resumo-info-label">Processo de Destino</span>
+                    <span class="resumo-info-val" style="color:#1d4ed8;">${escaparHtml(processoDestino)}</span>
+                </div>
+                <div class="resumo-info-box">
+                    <span class="resumo-info-label">Entregue Por</span>
+                    <span class="resumo-info-val">${escaparHtml(USUARIO_ATUAL)}</span>
+                </div>
+                <div class="resumo-info-box">
+                    <span class="resumo-info-label">Recebido Por</span>
+                    <span class="resumo-info-val" style="color:#b45309;">${escaparHtml(recebidoPor)}</span>
+                </div>
+                <div class="resumo-info-box" style="grid-column: 1 / -1;">
+                    <span class="resumo-info-label">Observação / Finalidade</span>
+                    <span class="resumo-info-val">${escaparHtml(observacao)}</span>
+                </div>
+            `;
+
+            document.getElementById('resumoThead').innerHTML = `
+                <tr>
+                    <th>Insumo</th>
+                    <th>Origem (Baixa)</th>
+                    <th style="text-align:center;">Qtd a Sair</th>
+                    <th style="text-align:center;">Saldo no Local (Antes &rarr; Depois)</th>
+                </tr>
+            `;
+
+            document.getElementById('resumoTbody').innerHTML = itensResumo.map(it => `
+                <tr>
+                    <td><strong>${escaparHtml(it.descricao)}</strong> (${escaparHtml(it.unidade)})</td>
+                    <td>${escaparHtml(it.origemLabel)}</td>
+                    <td style="text-align:center; font-weight:800; color:#dc2626; font-size:1rem;">-${it.qtd} ${escaparHtml(it.unidade)}</td>
+                    <td style="text-align:center; font-size:0.86rem; color:#334155;">
+                        ${it.saldoAntes} &rarr; <strong style="color:#0f172a;">${it.saldoDepois}</strong>
+                    </td>
+                </tr>
+            `).join('');
+
+            const btnConf = document.getElementById('btnConfirmarConsolidacao');
+            btnConf.style.background = '#f59e0b';
+            btnConf.innerHTML = '<i class="fas fa-file-pdf"></i> Confirmar Saída e Gerar Comprovante';
+
+            operacaoPendente = 'SAIDA';
+            document.getElementById('modalConfirmacaoResumo').style.display = 'flex';
+            return false;
+        }
+
+        function executarEnvioConsolidado() {
+            const btnConf = document.getElementById('btnConfirmarConsolidacao');
+            btnConf.disabled = true;
+
+            if (operacaoPendente === 'ENTRADA') {
+                fecharModal('modalConfirmacaoResumo');
+                fecharModal('modalEntradaLote');
+                document.getElementById('formEntradaLote').submit();
+            } else if (operacaoPendente === 'SAIDA') {
+                fecharModal('modalConfirmacaoResumo');
                 fecharModal('modalSaidaLote');
-                window.location.reload();
-            }, 1200);
-            return true;
+                document.getElementById('formSaidaLote').submit();
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1200);
+            }
         }
 
         function fecharModal(id) {
-            document.getElementById(id).style.display = 'none';
+            const el = document.getElementById(id);
+            if (el) el.style.display = 'none';
+            if (id === 'modalConfirmacaoResumo') {
+                const btnConf = document.getElementById('btnConfirmarConsolidacao');
+                if (btnConf) btnConf.disabled = false;
+            }
         }
 
         function onOficinaChange(checkbox) {
