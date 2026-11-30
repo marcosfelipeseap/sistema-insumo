@@ -3,6 +3,18 @@ const supabase = require('../config/db');
 
 class InsumoSemVinculoService {
 
+    static parseValorUnitario(valor) {
+        if (valor === undefined || valor === null || String(valor).trim() === '') {
+            return 0;
+        }
+        const normalizado = String(valor).trim().replace(',', '.');
+        const numero = Number(normalizado);
+        if (isNaN(numero) || numero < 0) {
+            throw new Error('O valor unitário deve ser um número válido maior ou igual a zero.');
+        }
+        return Number(numero.toFixed(2));
+    }
+
     static extrairProcessoEObservacao(obsRaw) {
         const texto = (obsRaw || '').trim();
         const match = texto.match(/^\[Processo:\s*(.+?)\]\s*(.*)$/i);
@@ -52,13 +64,23 @@ class InsumoSemVinculoService {
 
         if (error) throw error;
 
-        return (data || []).map(item => ({
-            ...item,
-            qtd_sede: Number(item.qtd_sede || 0),
-            qtd_complexo: Number(item.qtd_complexo || 0),
-            qtd_regional: Number(item.qtd_regional || 0),
-            total_geral: Number(item.qtd_sede || 0) + Number(item.qtd_complexo || 0) + Number(item.qtd_regional || 0)
-        }));
+        return (data || []).map(item => {
+            const qtdSede = Number(item.qtd_sede || 0);
+            const qtdComp = Number(item.qtd_complexo || 0);
+            const qtdReg = Number(item.qtd_regional || 0);
+            const totalGeral = qtdSede + qtdComp + qtdReg;
+            const valorUnitario = Number(item.valor_unitario || 0);
+
+            return {
+                ...item,
+                qtd_sede: qtdSede,
+                qtd_complexo: qtdComp,
+                qtd_regional: qtdReg,
+                total_geral: totalGeral,
+                valor_unitario: valorUnitario,
+                valor_total_estoque: Number((totalGeral * valorUnitario).toFixed(2))
+            };
+        });
     }
 
     static async listarExcluidos() {
@@ -71,13 +93,23 @@ class InsumoSemVinculoService {
 
         if (error) return [];
 
-        return (data || []).map(item => ({
-            ...item,
-            qtd_sede: Number(item.qtd_sede || 0),
-            qtd_complexo: Number(item.qtd_complexo || 0),
-            qtd_regional: Number(item.qtd_regional || 0),
-            total_geral: Number(item.qtd_sede || 0) + Number(item.qtd_complexo || 0) + Number(item.qtd_regional || 0)
-        }));
+        return (data || []).map(item => {
+            const qtdSede = Number(item.qtd_sede || 0);
+            const qtdComp = Number(item.qtd_complexo || 0);
+            const qtdReg = Number(item.qtd_regional || 0);
+            const totalGeral = qtdSede + qtdComp + qtdReg;
+            const valorUnitario = Number(item.valor_unitario || 0);
+
+            return {
+                ...item,
+                qtd_sede: qtdSede,
+                qtd_complexo: qtdComp,
+                qtd_regional: qtdReg,
+                total_geral: totalGeral,
+                valor_unitario: valorUnitario,
+                valor_total_estoque: Number((totalGeral * valorUnitario).toFixed(2))
+            };
+        });
     }
 
     static async obterDetalhesInsumo(id) {
@@ -94,6 +126,8 @@ class InsumoSemVinculoService {
         insumo.qtd_complexo = Number(insumo.qtd_complexo || 0);
         insumo.qtd_regional = Number(insumo.qtd_regional || 0);
         insumo.total_geral = insumo.qtd_sede + insumo.qtd_complexo + insumo.qtd_regional;
+        insumo.valor_unitario = Number(insumo.valor_unitario || 0);
+        insumo.valor_total_estoque = Number((insumo.total_geral * insumo.valor_unitario).toFixed(2));
 
         const { data: movs } = await supabase
             .schema('insumo')
@@ -185,7 +219,7 @@ class InsumoSemVinculoService {
             .slice(0, limite);
     }
 
-    static async criarInsumo({ descricao, unidade, ref, oficina, qtd_sede, qtd_complexo, qtd_regional }, usuario) {
+    static async criarInsumo({ descricao, unidade, ref, oficina, qtd_sede, qtd_complexo, qtd_regional, valor_unitario }, usuario, isAdmin = false) {
         if (!descricao || descricao.trim() === '') {
             throw new Error('A descrição do insumo é obrigatória.');
         }
@@ -193,6 +227,8 @@ class InsumoSemVinculoService {
         const sede = Math.max(0, Number(qtd_sede || 0));
         const comp = Math.max(0, Number(qtd_complexo || 0));
         const reg = Math.max(0, Number(qtd_regional || 0));
+        // Somente admin pode definir valor unitário no cadastro
+        const valorUnit = isAdmin ? this.parseValorUnitario(valor_unitario) : 0;
 
         const { data: novo, error } = await supabase
             .schema('insumo')
@@ -205,6 +241,7 @@ class InsumoSemVinculoService {
                 qtd_sede: sede,
                 qtd_complexo: comp,
                 qtd_regional: reg,
+                valor_unitario: valorUnit,
                 excluido: false
             }])
             .select()
@@ -259,7 +296,7 @@ class InsumoSemVinculoService {
         return novo;
     }
 
-    static async editarInsumo(id, { descricao, unidade, ref, oficina, qtd_sede, qtd_complexo, qtd_regional, observacao_ajuste }, usuario, documentoPath = null) {
+    static async editarInsumo(id, { descricao, unidade, ref, oficina, qtd_sede, qtd_complexo, qtd_regional, observacao_ajuste, valor_unitario }, usuario, documentoPath = null, isAdmin = false) {
         if (!descricao || descricao.trim() === '') {
             throw new Error('A descrição do insumo é obrigatória.');
         }
@@ -280,6 +317,11 @@ class InsumoSemVinculoService {
             oficina: oficina ? oficina.trim() : 'Uso Geral',
             updated_at: new Date().toISOString()
         };
+
+        // Somente admin pode alterar o valor unitário; para outros cargos o valor existente é preservado
+        if (isAdmin && valor_unitario !== undefined) {
+            updates.valor_unitario = this.parseValorUnitario(valor_unitario);
+        }
 
         const temAjusteSaldo = qtd_sede !== undefined && qtd_complexo !== undefined && qtd_regional !== undefined;
 
@@ -361,7 +403,8 @@ class InsumoSemVinculoService {
                 observacao_ajuste: justificativa
             },
             usuario,
-            documentoPath
+            documentoPath,
+            false
         );
     }
 
@@ -660,7 +703,6 @@ class InsumoSemVinculoService {
 
         if (error) throw new Error(`Erro ao apagar insumo: ${error.message}`);
 
-        // Registra a exclusão no histórico para rastreabilidade completa
         const saldoTotal = Number(atual.qtd_sede || 0) + Number(atual.qtd_complexo || 0) + Number(atual.qtd_regional || 0);
         await supabase
             .schema('insumo')

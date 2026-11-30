@@ -58,7 +58,9 @@ const insumoSemVinculoController = {
     criar: async (req, res) => {
         try {
             const usuario = res.locals.user ? res.locals.user.username : 'Sistema';
-            await InsumoSemVinculoService.criarInsumo(req.body, usuario);
+            const isAdmin = res.locals.user && res.locals.user.cargo === 'admin';
+
+            await InsumoSemVinculoService.criarInsumo(req.body, usuario, isAdmin);
             req.session.sucesso = 'Insumo cadastrado com sucesso no Almoxarifado Atualizado!';
             res.redirect('/insumos-sem-vinculo');
         } catch (error) {
@@ -74,7 +76,9 @@ const insumoSemVinculoController = {
             : '/insumos-sem-vinculo';
         try {
             const usuario = res.locals.user ? res.locals.user.username : 'Sistema';
-            await InsumoSemVinculoService.editarInsumo(req.params.id, req.body, usuario);
+            const isAdmin = res.locals.user && res.locals.user.cargo === 'admin';
+
+            await InsumoSemVinculoService.editarInsumo(req.params.id, req.body, usuario, null, isAdmin);
             req.session.sucesso = 'Insumo atualizado com sucesso!';
             res.redirect(redirectUrl);
         } catch (error) {

@@ -93,6 +93,12 @@
                 <p style="color: #64748b; margin: 0;">
                     Unidade: <strong><%= insumo.unidade %></strong> | Referência (Ref): <strong><%= insumo.ref || 'S/REF' %></strong>
                 </p>
+                <p style="color: #047857; margin: 6px 0 0 0; font-size: 0.95rem;">
+                    <strong>Valor Unitário:</strong> <%= Number(insumo.valor_unitario || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
+                    <span style="color: #64748b; font-size: 0.86rem; margin-left: 10px;">
+                        (Total em Estoque: <strong><%= Number(insumo.valor_total_estoque || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %></strong>)
+                    </span>
+                </p>
             </div>
 
             <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
@@ -129,6 +135,9 @@
                             </button>
                         <% } %>
                         <% if (user && user.cargo === 'admin') { %>
+                            <button type="button" class="btn" style="background:#059669; color:white; font-weight:bold;" onclick="alternarPainel('painelValorUnitario')">
+                                <i class="fas fa-dollar-sign"></i> Editar Valor Unit.
+                            </button>
                             <button type="button" class="btn" style="background:#dc2626; color:white; font-weight:bold;" onclick="abrirModalExcluir()">
                                 <i class="fas fa-trash-alt"></i> Apagar Insumo
                             </button>
@@ -247,6 +256,29 @@
                     </div>
                 </form>
             </div>
+
+            <!-- PAINEL 4: EDITAR VALOR UNITÁRIO (EXCLUSIVO ADMIN) -->
+            <% if (user && user.cargo === 'admin') { %>
+                <div id="painelValorUnitario" class="form-box" style="background: #ecfdf5; border-color: #6ee7b7;">
+                    <h3 style="margin-top:0; color:#065f46; font-size:1.05rem;"><i class="fas fa-dollar-sign"></i> Definir / Atualizar Valor Unitário (Exclusivo Admin)</h3>
+                    <form action="/insumos-sem-vinculo/<%= insumo.id %>/editar" method="POST" style="display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end;">
+                        <input type="hidden" name="return_to" value="detalhes">
+                        <input type="hidden" name="descricao" value="<%= insumo.descricao %>">
+                        <input type="hidden" name="unidade" value="<%= insumo.unidade %>">
+                        <input type="hidden" name="ref" value="<%= insumo.ref || '' %>">
+                        <input type="hidden" name="oficina" value="<%= insumo.oficina || 'Uso Geral' %>">
+
+                        <div style="width: 220px;">
+                            <label style="font-size:0.82rem; font-weight:bold; color:#065f46;">Valor Unitário (R$):</label>
+                            <input type="number" name="valor_unitario" step="0.01" min="0" value="<%= Number(insumo.valor_unitario || 0).toFixed(2) %>" required class="form-control" style="font-weight: 700;">
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <button type="submit" class="btn" style="background:#059669; color:white; font-weight:bold;"><i class="fas fa-save"></i> Salvar Valor</button>
+                            <button type="button" class="btn" style="background:#94a3b8; color:white;" onclick="alternarPainel('painelValorUnitario')">Cancelar</button>
+                        </div>
+                    </form>
+                </div>
+            <% } %>
         <% } %>
 
         <!-- TABELA DE HISTÓRICO COMPLETO DESTE INSUMO -->
@@ -399,7 +431,7 @@
         }
 
         function alternarPainel(idPainel) {
-            ['painelEntrada', 'painelSaida', 'painelAjuste'].forEach(id => {
+            ['painelEntrada', 'painelSaida', 'painelAjuste', 'painelValorUnitario'].forEach(id => {
                 const el = document.getElementById(id);
                 if (!el) return;
                 if (id === idPainel) {

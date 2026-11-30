@@ -165,13 +165,14 @@
                 <table class="table-custom">
                     <thead>
                         <tr>
-                            <th style="width: 28%;">Insumo (Clique para Detalhes)</th>
-                            <th style="width: 10%;">Ref</th>
-                            <th style="text-align: center; color: #2563eb; width: 8%;">Sede</th>
-                            <th style="text-align: center; color: #8b5cf6; width: 8%;">Complexo</th>
-                            <th style="text-align: center; color: #0f766e; width: 8%;">Regional</th>
-                            <th style="text-align: center; background: #f1f5f9; width: 10%;">Total Físico</th>
-                            <th style="text-align: center; width: 28%;">Ações Rápidas</th>
+                            <th style="width: 25%;">Insumo (Clique para Detalhes)</th>
+                            <th style="width: 9%;">Ref</th>
+                            <th style="text-align: right; color: #059669; width: 11%;">Valor Unit.</th>
+                            <th style="text-align: center; color: #2563eb; width: 7%;">Sede</th>
+                            <th style="text-align: center; color: #8b5cf6; width: 7%;">Complexo</th>
+                            <th style="text-align: center; color: #0f766e; width: 7%;">Regional</th>
+                            <th style="text-align: center; background: #f1f5f9; width: 9%;">Total Físico</th>
+                            <th style="text-align: center; width: 25%;">Ações Rápidas</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -191,6 +192,16 @@
                                     <span style="background: #e2e8f0; padding: 3px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: 600;">
                                         <%= item.ref || 'S/REF' %>
                                     </span>
+                                </td>
+                                <td style="text-align: right;">
+                                    <strong style="color: #047857; font-size: 0.94rem;">
+                                        <%= Number(item.valor_unitario || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
+                                    </strong>
+                                    <% if (item.valor_unitario > 0 && item.total_geral > 0) { %>
+                                        <div style="font-size: 0.72rem; color: #64748b;">
+                                            Total: <%= Number(item.valor_total_estoque || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
+                                        </div>
+                                    <% } %>
                                 </td>
                                 <td style="text-align: center; color: #2563eb; font-weight: 700;"><%= item.qtd_sede %></td>
                                 <td style="text-align: center; color: #8b5cf6; font-weight: 700;"><%= item.qtd_complexo %></td>
@@ -230,7 +241,7 @@
                             </tr>
                         <% }) %>
                         <tr id="linhaSemResultados" style="<%= insumos.length === 0 ? '' : 'display: none;' %>">
-                            <td colspan="7" style="text-align: center; color: #64748b; padding: 35px;">
+                            <td colspan="8" style="text-align: center; color: #64748b; padding: 35px;">
                                 Nenhum insumo encontrado no Almoxarifado Atualizado. Clique em <strong>"Novo Insumo"</strong> para cadastrar.
                             </td>
                         </tr>
@@ -412,7 +423,10 @@
                                     <tr style="background: #fff5f5;">
                                         <td>
                                             <strong style="color: #7f1d1d;"><%= ex.descricao %> (<%= ex.unidade %>)</strong>
-                                            <div style="font-size: 0.78rem; color: #64748b;">Ref: <%= ex.ref || 'S/REF' %> | <%= ex.oficina || 'Uso Geral' %></div>
+                                            <div style="font-size: 0.78rem; color: #64748b;">
+                                                Ref: <%= ex.ref || 'S/REF' %> | <%= ex.oficina || 'Uso Geral' %> |
+                                                Unit.: <%= Number(ex.valor_unitario || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
+                                            </div>
                                             <a href="/insumos-sem-vinculo/<%= ex.id %>/detalhes" style="font-size: 0.75rem; color: #2563eb; text-decoration: none; font-weight: 600;">
                                                 <i class="fas fa-history"></i> Ver Histórico Antigo
                                             </a>
@@ -482,6 +496,16 @@
                             </select>
                         </div>
                     </div>
+
+                    <% if (user && user.cargo === 'admin') { %>
+                        <div class="form-group" style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 12px;">
+                            <label class="form-label" style="color: #065f46;">
+                                <i class="fas fa-dollar-sign"></i> Valor Unitário (R$) <span style="font-weight: normal; font-size: 0.76rem;">(Exclusivo Admin)</span>
+                            </label>
+                            <input type="number" name="valor_unitario" step="0.01" min="0" value="0.00" placeholder="0,00" class="form-control" style="border-color: #6ee7b7; font-weight: 700;">
+                        </div>
+                    <% } %>
+
                     <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-top: 6px;">
                         <span style="font-size: 0.85rem; font-weight: bold; color: #0f172a; display: block; margin-bottom: 10px;">
                             <i class="fas fa-warehouse"></i> Saldo Inicial no Estoque (Opcional):
@@ -542,6 +566,15 @@
                             </select>
                         </div>
                     </div>
+
+                    <% if (user && user.cargo === 'admin') { %>
+                        <div class="form-group" style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 12px;">
+                            <label class="form-label" style="color: #065f46;">
+                                <i class="fas fa-dollar-sign"></i> Valor Unitário (R$) <span style="font-weight: normal; font-size: 0.76rem;">(Exclusivo Admin)</span>
+                            </label>
+                            <input type="number" name="valor_unitario" id="edit_valor_unitario" step="0.01" min="0" value="0.00" class="form-control" style="border-color: #6ee7b7; font-weight: 700;">
+                        </div>
+                    <% } %>
                 </div>
                 <div class="modal-footer" style="justify-content: flex-end;">
                     <button type="button" class="btn" style="background:#e2e8f0; color:#475569;" onclick="fecharModal('modalEditar')">Cancelar</button>
@@ -814,6 +847,12 @@
             document.getElementById('edit_unidade').value = item.unidade || 'UN';
             document.getElementById('edit_ref').value = item.ref || '';
             document.getElementById('edit_oficina').value = item.oficina || 'Uso Geral';
+
+            const inputValor = document.getElementById('edit_valor_unitario');
+            if (inputValor) {
+                inputValor.value = Number(item.valor_unitario || 0).toFixed(2);
+            }
+
             document.getElementById('modalEditar').style.display = 'flex';
         }
 
