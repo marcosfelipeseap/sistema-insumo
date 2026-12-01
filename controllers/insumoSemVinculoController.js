@@ -4,13 +4,18 @@ const InsumoSemVinculoService = require('../services/insumoSemVinculoService');
 const insumoSemVinculoController = {
     index: async (req, res) => {
         try {
-            const isAdmin = res.locals.user && res.locals.user.cargo === 'admin';
+            const user = res.locals.user;
+            const isAdmin = user && user.cargo === 'admin';
+            const isMonitor = user && user.cargo === 'Monitor';
+
+            const locaisPermitidos = await InsumoSemVinculoService.obterLocaisAcessoUsuario(user);
+            const filtroLocais = isMonitor ? locaisPermitidos : null;
 
             const [insumos, oficinas, movimentacoes, lotesSaida, processos, insumosExcluidos] = await Promise.all([
-                InsumoSemVinculoService.listarTodos(),
+                InsumoSemVinculoService.listarTodos(filtroLocais),
                 InsumoSemVinculoService.listarOficinas(),
-                InsumoSemVinculoService.listarUltimasMovimentacoes(100),
-                InsumoSemVinculoService.obterHistoricoLotesSaida(50),
+                InsumoSemVinculoService.listarUltimasMovimentacoes(100, filtroLocais),
+                InsumoSemVinculoService.obterHistoricoLotesSaida(50, filtroLocais),
                 InsumoSemVinculoService.listarProcessos(),
                 isAdmin ? InsumoSemVinculoService.listarExcluidos() : Promise.resolve([])
             ]);
@@ -22,7 +27,8 @@ const insumoSemVinculoController = {
                 lotesSaida,
                 processos,
                 insumosExcluidos,
-                user: res.locals.user
+                locaisPermitidos,
+                user
             });
         } catch (error) {
             console.error('Erro ao carregar Almoxarifado Atualizado:', error);
@@ -32,8 +38,13 @@ const insumoSemVinculoController = {
 
     detalhes: async (req, res) => {
         try {
+            const user = res.locals.user;
+            const isMonitor = user && user.cargo === 'Monitor';
+            const locaisPermitidos = await InsumoSemVinculoService.obterLocaisAcessoUsuario(user);
+            const filtroLocais = isMonitor ? locaisPermitidos : null;
+
             const [insumo, oficinas, processos] = await Promise.all([
-                InsumoSemVinculoService.obterDetalhesInsumo(req.params.id),
+                InsumoSemVinculoService.obterDetalhesInsumo(req.params.id, filtroLocais),
                 InsumoSemVinculoService.listarOficinas(),
                 InsumoSemVinculoService.listarProcessos()
             ]);
@@ -47,9 +58,14 @@ const insumoSemVinculoController = {
                 insumo,
                 oficinas,
                 processos,
-                user: res.locals.user
+                locaisPermitidos,
+                user
             });
         } catch (error) {
+            if (error.message === 'ACESSO_NEGADO_LOCAL') {
+                req.session.erro = 'Você não tem permissão para visualizar insumos de outro almoxarifado.';
+                return res.redirect('/insumos-sem-vinculo');
+            }
             console.error('Erro ao carregar detalhes do insumo:', error);
             res.status(500).send('Erro ao carregar detalhes do insumo.');
         }
@@ -57,10 +73,15 @@ const insumoSemVinculoController = {
 
     criar: async (req, res) => {
         try {
-            const usuario = res.locals.user ? res.locals.user.username : 'Sistema';
-            const isAdmin = res.locals.user && res.locals.user.cargo === 'admin';
+            const user = res.locals.user;
+            const usuario = user ? user.username : 'Sistema';
+            const isAdmin = user && user.cargo === 'admin';
+            const isMonitor = user && user.cargo === 'Monitor';
+            const filtroLocais = isMonitor
+                ? await InsumoSemVinculoService.obterLocaisAcessoUsuario(user)
+                : null;
 
-            await InsumoSemVinculoService.criarInsumo(req.body, usuario, isAdmin);
+            await InsumoSemVinculoService.criarInsumo(req.body, usuario, isAdmin, filtroLocais);
             req.session.sucesso = 'Insumo cadastrado com sucesso no Almoxarifado Atualizado!';
             res.redirect('/insumos-sem-vinculo');
         } catch (error) {
@@ -75,10 +96,15 @@ const insumoSemVinculoController = {
             ? `/insumos-sem-vinculo/${req.params.id}/detalhes`
             : '/insumos-sem-vinculo';
         try {
-            const usuario = res.locals.user ? res.locals.user.username : 'Sistema';
-            const isAdmin = res.locals.user && res.locals.user.cargo === 'admin';
+            const user = res.locals.user;
+            const usuario = user ? user.username : 'Sistema';
+            const isAdmin = user && user.cargo === 'admin';
+            const isMonitor = user && user.cargo === 'Monitor';
+            const filtroLocais = isMonitor
+                ? await InsumoSemVinculoService.obterLocaisAcessoUsuario(user)
+                : null;
 
-            await InsumoSemVinculoService.editarInsumo(req.params.id, req.body, usuario, null, isAdmin);
+            await InsumoSemVinculoService.editarInsumo(req.params.id, req.body, usuario, null, isAdmin, filtroLocais);
             req.session.sucesso = 'Insumo atualizado com sucesso!';
             res.redirect(redirectUrl);
         } catch (error) {
@@ -116,15 +142,21 @@ const insumoSemVinculoController = {
     registrarEntradaLote: async (req, res) => {
         const redirectUrl = req.body.return_to || '/insumos-sem-vinculo';
         try {
-            const usuario = res.locals.user ? res.locals.user.username : 'Sistema';
+            const user = res.locals.user;
+            const usuario = user ? user.username : 'Sistema';
+            const isMonitor = user && user.cargo === 'Monitor';
+            const filtroLocais = isMonitor
+                ? await InsumoSemVinculoService.obterLocaisAcessoUsuario(user)
+                : null;
+
             const { insumos_ids, qtd_sede, qtd_complexo, qtd_regional, observacao } = req.body;
 
             const itensEntrada = [];
             if (insumos_ids) {
                 const ids = Array.isArray(insumos_ids) ? insumos_ids : [insumos_ids];
-                const sedes = Array.isArray(qtd_sede) ? qtd_sede : [qtd_sede];
-                const comps = Array.isArray(qtd_complexo) ? qtd_complexo : [qtd_complexo];
-                const regs = Array.isArray(qtd_regional) ? qtd_regional : [qtd_regional];
+                const sedes = Array.isArray(qtd_sede) ? qtd_sede : (qtd_sede !== undefined ? [qtd_sede] : []);
+                const comps = Array.isArray(qtd_complexo) ? qtd_complexo : (qtd_complexo !== undefined ? [qtd_complexo] : []);
+                const regs = Array.isArray(qtd_regional) ? qtd_regional : (qtd_regional !== undefined ? [qtd_regional] : []);
 
                 for (let i = 0; i < ids.length; i++) {
                     const s = Number(sedes[i] || 0);
@@ -141,7 +173,7 @@ const insumoSemVinculoController = {
                 }
             }
 
-            await InsumoSemVinculoService.registrarEntradaLote(itensEntrada, observacao, usuario);
+            await InsumoSemVinculoService.registrarEntradaLote(itensEntrada, observacao, usuario, filtroLocais);
             req.session.sucesso = `Entrada registrada com sucesso (${itensEntrada.length} item(ns) atualizado(s))!`;
             res.redirect(redirectUrl);
         } catch (error) {
@@ -154,7 +186,13 @@ const insumoSemVinculoController = {
     registrarSaidaLote: async (req, res) => {
         const redirectUrl = req.body.return_to || '/insumos-sem-vinculo';
         try {
-            const entregue_por = res.locals.user ? res.locals.user.username : 'Sistema';
+            const user = res.locals.user;
+            const entregue_por = user ? user.username : 'Sistema';
+            const isMonitor = user && user.cargo === 'Monitor';
+            const filtroLocais = isMonitor
+                ? await InsumoSemVinculoService.obterLocaisAcessoUsuario(user)
+                : null;
+
             const { selecionados, recebido_por, processo_destino, observacao } = req.body;
 
             if (!selecionados) {
@@ -186,7 +224,8 @@ const insumoSemVinculoController = {
                 recebido_por,
                 observacao,
                 null,
-                processo_destino
+                processo_destino,
+                filtroLocais
             );
 
             res.redirect(`/insumos-sem-vinculo/comprovante/${loteId}`);

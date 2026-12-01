@@ -14,6 +14,15 @@
         .table-custom th, .table-custom td { padding: 12px 14px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: middle; word-wrap: break-word; }
         .table-custom th { background-color: #f8fafc; color: #475569; font-weight: 700; text-transform: uppercase; font-size: 0.75rem; white-space: normal; }
         .table-custom td { color: #1e293b; font-size: 0.9rem; }
+
+        .locais-form { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+        .local-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; border: 1px solid #cbd5e1; cursor: pointer; background: #f8fafc; color: #334155; user-select: none; }
+        .local-pill input { cursor: pointer; accent-color: #2563eb; }
+        .local-pill.sede { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; }
+        .local-pill.complexo { border-color: #ddd6fe; background: #f5f3ff; color: #6d28d9; }
+        .local-pill.regional { border-color: #99f6e4; background: #f0fdfa; color: #0f766e; }
+        .btn-salvar-locais { background: #2563eb; color: white; border: none; border-radius: 6px; padding: 5px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+        .btn-salvar-locais:hover { background: #1d4ed8; }
     </style>
 </head>
 <body>
@@ -23,7 +32,7 @@
         <div class="page-header" style="margin-bottom: 20px;">
             <div>
                 <h1>Gestão de Usuários</h1>
-                <p style="color:#64748b; font-size: 1.05rem; margin-top: 5px;">Aprove novos acessos e administre as contas do sistema.</p>
+                <p style="color:#64748b; font-size: 1.05rem; margin-top: 5px;">Aprove novos acessos, gerencie cargos e defina quais almoxarifados cada Monitor administra.</p>
             </div>
         </div>
 
@@ -39,12 +48,15 @@
                             <th>Usuário</th>
                             <th>Email</th>
                             <th style="text-align: center;">Nível de Acesso (Cargo)</th>
+                            <th style="text-align: center;">Locais Administrados (Monitor)</th>
                             <th style="text-align: center;">Status</th>
                             <th style="text-align: center;">Excluir</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <% usuarios.forEach(u => { %>
+                        <% usuarios.forEach(u => { 
+                            const locaisUser = Array.isArray(u.locais_acesso) ? u.locais_acesso : [];
+                        %>
                             <tr>
                                 <td>
                                     <strong><%= u.nome %></strong><br>
@@ -61,6 +73,34 @@
                                             <option value="admin" <%= u.cargo === 'admin' ? 'selected' : '' %>>Administrador</option>
                                         </select>
                                     </form>
+                                </td>
+                                <td style="text-align: center;">
+                                    <% if (u.cargo === 'Monitor') { %>
+                                        <form action="/admin/usuarios/<%= u.id %>/locais" method="POST" class="locais-form">
+                                            <label class="local-pill sede">
+                                                <input type="checkbox" name="locais_acesso" value="SEDE" <%= locaisUser.includes('SEDE') ? 'checked' : '' %>>
+                                                Sede
+                                            </label>
+                                            <label class="local-pill complexo">
+                                                <input type="checkbox" name="locais_acesso" value="COMPLEXO" <%= locaisUser.includes('COMPLEXO') ? 'checked' : '' %>>
+                                                Complexo
+                                            </label>
+                                            <label class="local-pill regional">
+                                                <input type="checkbox" name="locais_acesso" value="REGIONAL" <%= locaisUser.includes('REGIONAL') ? 'checked' : '' %>>
+                                                Regional
+                                            </label>
+                                            <button type="submit" class="btn-salvar-locais" title="Salvar locais deste Monitor">
+                                                <i class="fas fa-save"></i> Salvar
+                                            </button>
+                                        </form>
+                                        <% if (locaisUser.length === 0) { %>
+                                            <div style="font-size: 0.72rem; color: #dc2626; font-weight: 700; margin-top: 4px;">
+                                                <i class="fas fa-exclamation-triangle"></i> Nenhum local marcado
+                                            </div>
+                                        <% } %>
+                                    <% } else { %>
+                                        <span style="color: #94a3b8; font-size: 0.8rem;">Todos os locais</span>
+                                    <% } %>
                                 </td>
                                 <td style="text-align: center;">
                                     <form action="/admin/usuarios/<%= u.id %>/status" method="POST" style="display:inline;">

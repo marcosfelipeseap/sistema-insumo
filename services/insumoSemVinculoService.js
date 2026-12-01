@@ -1,7 +1,63 @@
 // services/insumoSemVinculoService.js
 const supabase = require('../config/db');
 
+const LOCAIS_VALIDOS = ['SEDE', 'COMPLEXO', 'REGIONAL'];
+
 class InsumoSemVinculoService {
+
+    static normalizarLocais(locaisRaw, fallback = ['COMPLEXO']) {
+        const arr = Array.isArray(locaisRaw) ? locaisRaw : (locaisRaw ? [locaisRaw] : []);
+        const limpos = [...new Set(
+            arr
+                .map(l => String(l).trim().toUpperCase())
+                .filter(l => LOCAIS_VALIDOS.includes(l))
+        )];
+        return limpos.length > 0 ? limpos : [...fallback];
+    }
+
+    static obterLocaisEfetivosItem(item) {
+        const base = Array.isArray(item.locais) && item.locais.length > 0
+            ? this.normalizarLocais(item.locais, ['COMPLEXO'])
+            : ['COMPLEXO'];
+
+        const set = new Set(base);
+        if (Number(item.qtd_sede || 0) > 0) set.add('SEDE');
+        if (Number(item.qtd_complexo || 0) > 0) set.add('COMPLEXO');
+        if (Number(item.qtd_regional || 0) > 0) set.add('REGIONAL');
+
+        return LOCAIS_VALIDOS.filter(l => set.has(l));
+    }
+
+    static async obterLocaisAcessoUsuario(user) {
+        if (!user || user.cargo !== 'Monitor') {
+            return [...LOCAIS_VALIDOS];
+        }
+
+        const { data, error } = await supabase
+            .schema('insumo')
+            .from('usuarios')
+            .select('locais_acesso')
+            .eq('id', user.id)
+            .single();
+
+        if (!error && data && Array.isArray(data.locais_acesso)) {
+            return [...new Set(
+                data.locais_acesso
+                    .map(l => String(l).trim().toUpperCase())
+                    .filter(l => LOCAIS_VALIDOS.includes(l))
+            )];
+        }
+
+        if (Array.isArray(user.locais_acesso)) {
+            return [...new Set(
+                user.locais_acesso
+                    .map(l => String(l).trim().toUpperCase())
+                    .filter(l => LOCAIS_VALIDOS.includes(l))
+            )];
+        }
+
+        return [];
+    }
 
     static parseValorUnitario(valor) {
         if (valor === undefined || valor === null || String(valor).trim() === '') {
@@ -54,7 +110,7 @@ class InsumoSemVinculoService {
         );
     }
 
-    static async listarTodos() {
+    static async listarTodos(locaisPermitidos = null) {
         const { data, error } = await supabase
             .schema('insumo')
             .from('insumos_sem_vinculo')
@@ -64,23 +120,42 @@ class InsumoSemVinculoService {
 
         if (error) throw error;
 
-        return (data || []).map(item => {
-            const qtdSede = Number(item.qtd_sede || 0);
-            const qtdComp = Number(item.qtd_complexo || 0);
-            const qtdReg = Number(item.qtd_regional || 0);
-            const totalGeral = qtdSede + qtdComp + qtdReg;
-            const valorUnitario = Number(item.valor_unitario || 0);
+        const filtrarPorLocal = Array.isArray(locaisPermitidos);
 
-            return {
-                ...item,
-                qtd_sede: qtdSede,
-                qtd_complexo: qtdComp,
-                qtd_regional: qtdReg,
-                total_geral: totalGeral,
-                valor_unitario: valorUnitario,
-                valor_total_estoque: Number((totalGeral * valorUnitario).toFixed(2))
-            };
-        });
+        return (data || [])
+            .map(item => {
+                const qtdSede = Number(item.qtd_sede || 0);
+                const qtdComp = Number(item.qtd_complexo || 0);
+                const qtdReg = Number(item.qtd_regional || 0);
+                const locais = this.obterLocaisEfetivosItem(item);
+                const valorUnitario = Number(item.valor_unitario || 0);
+
+                const totalGeral = qtdSede + qtdComp + qtdReg;
+                let totalVisivel = totalGeral;
+                if (filtrarPorLocal) {
+                    totalVisivel =
+                        (locaisPermitidos.includes('SEDE') ? qtdSede : 0) +
+                        (locaisPermitidos.includes('COMPLEXO') ? qtdComp : 0) +
+                        (locaisPermitidos.includes('REGIONAL') ? qtdReg : 0);
+                }
+
+                return {
+                    ...item,
+                    locais,
+                    qtd_sede: qtdSede,
+                    qtd_complexo: qtdComp,
+                    qtd_regional: qtdReg,
+                    total_geral: totalGeral,
+                    total_visivel: totalVisivel,
+                    valor_unitario: valorUnitario,
+                    valor_total_estoque: Number((totalVisivel * valorUnitario).toFixed(2))
+                };
+            })
+            .filter(item => {
+                if (!filtrarPorLocal) return true;
+                if (locaisPermitidos.length === 0) return false;
+                return item.locais.some(loc => locaisPermitidos.includes(loc));
+            });
     }
 
     static async listarExcluidos() {
@@ -102,17 +177,19 @@ class InsumoSemVinculoService {
 
             return {
                 ...item,
+                locais: this.obterLocaisEfetivosItem(item),
                 qtd_sede: qtdSede,
                 qtd_complexo: qtdComp,
                 qtd_regional: qtdReg,
                 total_geral: totalGeral,
+                total_visivel: totalGeral,
                 valor_unitario: valorUnitario,
                 valor_total_estoque: Number((totalGeral * valorUnitario).toFixed(2))
             };
         });
     }
 
-    static async obterDetalhesInsumo(id) {
+    static async obterDetalhesInsumo(id, locaisPermitidos = null) {
         const { data: insumo, error } = await supabase
             .schema('insumo')
             .from('insumos_sem_vinculo')
@@ -122,32 +199,64 @@ class InsumoSemVinculoService {
 
         if (error || !insumo) return null;
 
+        insumo.locais = this.obterLocaisEfetivosItem(insumo);
+
+        const filtrarPorLocal = Array.isArray(locaisPermitidos);
+        if (filtrarPorLocal) {
+            const temAcesso = insumo.locais.some(loc => locaisPermitidos.includes(loc));
+            if (!temAcesso) {
+                throw new Error('ACESSO_NEGADO_LOCAL');
+            }
+        }
+
         insumo.qtd_sede = Number(insumo.qtd_sede || 0);
         insumo.qtd_complexo = Number(insumo.qtd_complexo || 0);
         insumo.qtd_regional = Number(insumo.qtd_regional || 0);
         insumo.total_geral = insumo.qtd_sede + insumo.qtd_complexo + insumo.qtd_regional;
+        insumo.total_visivel = filtrarPorLocal
+            ? (locaisPermitidos.includes('SEDE') ? insumo.qtd_sede : 0) +
+              (locaisPermitidos.includes('COMPLEXO') ? insumo.qtd_complexo : 0) +
+              (locaisPermitidos.includes('REGIONAL') ? insumo.qtd_regional : 0)
+            : insumo.total_geral;
         insumo.valor_unitario = Number(insumo.valor_unitario || 0);
-        insumo.valor_total_estoque = Number((insumo.total_geral * insumo.valor_unitario).toFixed(2));
+        insumo.valor_total_estoque = Number((insumo.total_visivel * insumo.valor_unitario).toFixed(2));
 
-        const { data: movs } = await supabase
+        let queryMovs = supabase
             .schema('insumo')
             .from('movimentacoes_sem_vinculo')
             .select('*')
             .eq('insumo_id', id)
             .order('data_movimentacao', { ascending: false });
 
+        if (filtrarPorLocal) {
+            if (locaisPermitidos.length === 0) {
+                insumo.historico_movimentacoes = [];
+                return insumo;
+            }
+            queryMovs = queryMovs.in('local', [...locaisPermitidos, 'GERAL']);
+        }
+
+        const { data: movs } = await queryMovs;
         insumo.historico_movimentacoes = movs || [];
         return insumo;
     }
 
-    static async listarUltimasMovimentacoes(limite = 100) {
-        const { data: movs, error } = await supabase
+    static async listarUltimasMovimentacoes(limite = 100, locaisPermitidos = null) {
+        const filtrarPorLocal = Array.isArray(locaisPermitidos);
+        if (filtrarPorLocal && locaisPermitidos.length === 0) return [];
+
+        let query = supabase
             .schema('insumo')
             .from('movimentacoes_sem_vinculo')
             .select('*')
             .order('data_movimentacao', { ascending: false })
             .limit(limite);
 
+        if (filtrarPorLocal) {
+            query = query.in('local', locaisPermitidos);
+        }
+
+        const { data: movs, error } = await query;
         if (error) throw error;
 
         const { data: insumos } = await supabase
@@ -170,8 +279,11 @@ class InsumoSemVinculoService {
         });
     }
 
-    static async obterHistoricoLotesSaida(limite = 50) {
-        const { data: movs, error } = await supabase
+    static async obterHistoricoLotesSaida(limite = 50, locaisPermitidos = null) {
+        const filtrarPorLocal = Array.isArray(locaisPermitidos);
+        if (filtrarPorLocal && locaisPermitidos.length === 0) return [];
+
+        let query = supabase
             .schema('insumo')
             .from('movimentacoes_sem_vinculo')
             .select('*')
@@ -179,6 +291,11 @@ class InsumoSemVinculoService {
             .order('data_movimentacao', { ascending: false })
             .limit(limite * 4);
 
+        if (filtrarPorLocal) {
+            query = query.in('local', locaisPermitidos);
+        }
+
+        const { data: movs, error } = await query;
         if (error || !movs || movs.length === 0) return [];
 
         const { data: insumos } = await supabase
@@ -219,15 +336,35 @@ class InsumoSemVinculoService {
             .slice(0, limite);
     }
 
-    static async criarInsumo({ descricao, unidade, ref, oficina, qtd_sede, qtd_complexo, qtd_regional, valor_unitario }, usuario, isAdmin = false) {
+    static async criarInsumo({ descricao, unidade, ref, oficina, qtd_sede, qtd_complexo, qtd_regional, valor_unitario, locais }, usuario, isAdmin = false, locaisPermitidos = null) {
         if (!descricao || descricao.trim() === '') {
             throw new Error('A descrição do insumo é obrigatória.');
         }
 
-        const sede = Math.max(0, Number(qtd_sede || 0));
-        const comp = Math.max(0, Number(qtd_complexo || 0));
-        const reg = Math.max(0, Number(qtd_regional || 0));
-        // Somente admin pode definir valor unitário no cadastro
+        const restrito = Array.isArray(locaisPermitidos);
+        if (restrito && locaisPermitidos.length === 0) {
+            throw new Error('Seu usuário não possui nenhum almoxarifado vinculado. Solicite ao administrador.');
+        }
+
+        const sede = (!restrito || locaisPermitidos.includes('SEDE')) ? Math.max(0, Number(qtd_sede || 0)) : 0;
+        const comp = (!restrito || locaisPermitidos.includes('COMPLEXO')) ? Math.max(0, Number(qtd_complexo || 0)) : 0;
+        const reg = (!restrito || locaisPermitidos.includes('REGIONAL')) ? Math.max(0, Number(qtd_regional || 0)) : 0;
+
+        let locaisSelecionados = this.normalizarLocais(locais, restrito ? locaisPermitidos : ['COMPLEXO']);
+        if (restrito) {
+            locaisSelecionados = locaisSelecionados.filter(l => locaisPermitidos.includes(l));
+            if (locaisSelecionados.length === 0) {
+                locaisSelecionados = [...locaisPermitidos];
+            }
+        }
+
+        // Garante que qualquer local com saldo inicial esteja incluído em locais
+        const setLocais = new Set(locaisSelecionados);
+        if (sede > 0) setLocais.add('SEDE');
+        if (comp > 0) setLocais.add('COMPLEXO');
+        if (reg > 0) setLocais.add('REGIONAL');
+        const locaisFinais = LOCAIS_VALIDOS.filter(l => setLocais.has(l));
+
         const valorUnit = isAdmin ? this.parseValorUnitario(valor_unitario) : 0;
 
         const { data: novo, error } = await supabase
@@ -242,6 +379,7 @@ class InsumoSemVinculoService {
                 qtd_complexo: comp,
                 qtd_regional: reg,
                 valor_unitario: valorUnit,
+                locais: locaisFinais,
                 excluido: false
             }])
             .select()
@@ -296,7 +434,7 @@ class InsumoSemVinculoService {
         return novo;
     }
 
-    static async editarInsumo(id, { descricao, unidade, ref, oficina, qtd_sede, qtd_complexo, qtd_regional, observacao_ajuste, valor_unitario }, usuario, documentoPath = null, isAdmin = false) {
+    static async editarInsumo(id, { descricao, unidade, ref, oficina, qtd_sede, qtd_complexo, qtd_regional, observacao_ajuste, valor_unitario, locais }, usuario, documentoPath = null, isAdmin = false, locaisPermitidos = null) {
         if (!descricao || descricao.trim() === '') {
             throw new Error('A descrição do insumo é obrigatória.');
         }
@@ -310,6 +448,13 @@ class InsumoSemVinculoService {
 
         if (errBusca || !atual || atual.excluido) throw new Error('Insumo não encontrado.');
 
+        const locaisAtuais = this.obterLocaisEfetivosItem(atual);
+        const restrito = Array.isArray(locaisPermitidos);
+
+        if (restrito && !locaisAtuais.some(l => locaisPermitidos.includes(l))) {
+            throw new Error('Você não tem permissão para editar insumos de outro almoxarifado.');
+        }
+
         const updates = {
             descricao: descricao.trim(),
             unidade: (unidade || 'UN').trim().toUpperCase(),
@@ -318,7 +463,25 @@ class InsumoSemVinculoService {
             updated_at: new Date().toISOString()
         };
 
-        // Somente admin pode alterar o valor unitário; para outros cargos o valor existente é preservado
+        if (locais !== undefined) {
+            const recebidos = this.normalizarLocais(locais, []);
+            if (restrito) {
+                // Preserva locais que o Monitor não administra e atualiza apenas os permitidos
+                const preservados = locaisAtuais.filter(l => !locaisPermitidos.includes(l));
+                const permitidosMarcados = recebidos.filter(l => locaisPermitidos.includes(l));
+                const combinados = [...new Set([...preservados, ...permitidosMarcados])];
+                if (combinados.length === 0) {
+                    throw new Error('O insumo precisa estar vinculado a pelo menos um almoxarifado.');
+                }
+                updates.locais = LOCAIS_VALIDOS.filter(l => combinados.includes(l));
+            } else {
+                if (recebidos.length === 0) {
+                    throw new Error('Selecione pelo menos um local (Sede, Complexo ou Regional) para o insumo.');
+                }
+                updates.locais = LOCAIS_VALIDOS.filter(l => recebidos.includes(l));
+            }
+        }
+
         if (isAdmin && valor_unitario !== undefined) {
             updates.valor_unitario = this.parseValorUnitario(valor_unitario);
         }
@@ -342,6 +505,12 @@ class InsumoSemVinculoService {
             updates.qtd_sede = nSede;
             updates.qtd_complexo = nComp;
             updates.qtd_regional = nReg;
+
+            const setLoc = new Set(updates.locais || locaisAtuais);
+            if (nSede > 0) setLoc.add('SEDE');
+            if (nComp > 0) setLoc.add('COMPLEXO');
+            if (nReg > 0) setLoc.add('REGIONAL');
+            updates.locais = LOCAIS_VALIDOS.filter(l => setLoc.has(l));
 
             const { error: errUpd } = await supabase
                 .schema('insumo')
@@ -408,11 +577,12 @@ class InsumoSemVinculoService {
         );
     }
 
-    static async registrarEntradaLote(itensEntrada, observacaoGeral, usuario) {
+    static async registrarEntradaLote(itensEntrada, observacaoGeral, usuario, locaisPermitidos = null) {
         if (!itensEntrada || itensEntrada.length === 0) {
             throw new Error('Informe a quantidade de entrada para pelo menos um insumo.');
         }
 
+        const restrito = Array.isArray(locaisPermitidos);
         const loteId = 'ENT-' + Date.now().toString();
         const insercoesMov = [];
 
@@ -421,6 +591,18 @@ class InsumoSemVinculoService {
             const addSede = Math.max(0, Number(item.qtd_sede || 0));
             const addComp = Math.max(0, Number(item.qtd_complexo || 0));
             const addReg = Math.max(0, Number(item.qtd_regional || 0));
+
+            if (restrito) {
+                if (addSede > 0 && !locaisPermitidos.includes('SEDE')) {
+                    throw new Error('Você não tem permissão para registrar entrada no Almoxarifado Sede.');
+                }
+                if (addComp > 0 && !locaisPermitidos.includes('COMPLEXO')) {
+                    throw new Error('Você não tem permissão para registrar entrada no Almoxarifado Complexo.');
+                }
+                if (addReg > 0 && !locaisPermitidos.includes('REGIONAL')) {
+                    throw new Error('Você não tem permissão para registrar entrada no Almoxarifado Regional.');
+                }
+            }
 
             if (addSede === 0 && addComp === 0 && addReg === 0) continue;
 
@@ -436,9 +618,11 @@ class InsumoSemVinculoService {
             let sede = Number(atual.qtd_sede || 0);
             let comp = Number(atual.qtd_complexo || 0);
             let reg = Number(atual.qtd_regional || 0);
+            const setLocais = new Set(this.obterLocaisEfetivosItem(atual));
 
             if (addSede > 0) {
                 sede += addSede;
+                setLocais.add('SEDE');
                 insercoesMov.push({
                     insumo_id: insumoId,
                     tipo: 'ENTRADA',
@@ -452,6 +636,7 @@ class InsumoSemVinculoService {
             }
             if (addComp > 0) {
                 comp += addComp;
+                setLocais.add('COMPLEXO');
                 insercoesMov.push({
                     insumo_id: insumoId,
                     tipo: 'ENTRADA',
@@ -465,6 +650,7 @@ class InsumoSemVinculoService {
             }
             if (addReg > 0) {
                 reg += addReg;
+                setLocais.add('REGIONAL');
                 insercoesMov.push({
                     insumo_id: insumoId,
                     tipo: 'ENTRADA',
@@ -484,6 +670,7 @@ class InsumoSemVinculoService {
                     qtd_sede: sede,
                     qtd_complexo: comp,
                     qtd_regional: reg,
+                    locais: LOCAIS_VALIDOS.filter(l => setLocais.has(l)),
                     updated_at: new Date().toISOString()
                 })
                 .eq('id', insumoId);
@@ -503,7 +690,7 @@ class InsumoSemVinculoService {
         return loteId;
     }
 
-    static async registrarSaidaLote(loteSaidas, entreguePor, recebidoPor, observacaoGeral, loteIdPersonalizado = null, processoDestino = null) {
+    static async registrarSaidaLote(loteSaidas, entreguePor, recebidoPor, observacaoGeral, loteIdPersonalizado = null, processoDestino = null, locaisPermitidos = null) {
         if (!recebidoPor || recebidoPor.trim() === '') {
             throw new Error('É obrigatório informar quem está recebendo/retirando o material.');
         }
@@ -511,6 +698,7 @@ class InsumoSemVinculoService {
             throw new Error('Selecione pelo menos um insumo para registrar a saída.');
         }
 
+        const restrito = Array.isArray(locaisPermitidos);
         const loteId = loteIdPersonalizado || Date.now().toString();
         const operacoesValidadas = [];
 
@@ -522,8 +710,11 @@ class InsumoSemVinculoService {
             if (isNaN(qtd) || qtd <= 0) {
                 throw new Error('Todas as quantidades de saída devem ser maiores que zero.');
             }
-            if (!['SEDE', 'COMPLEXO', 'REGIONAL'].includes(local)) {
+            if (!LOCAIS_VALIDOS.includes(local)) {
                 throw new Error('Selecione a origem (Sede, Complexo ou Regional) para todos os itens.');
+            }
+            if (restrito && !locaisPermitidos.includes(local)) {
+                throw new Error(`Você não tem permissão para registrar saída pelo almoxarifado ${local}.`);
             }
 
             const { data: insumo, error } = await supabase

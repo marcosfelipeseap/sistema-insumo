@@ -19,17 +19,26 @@
         .link-insumo { color: #2563eb; text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 7px; font-size: 0.98rem; }
         .link-insumo:hover { text-decoration: underline; }
 
-        /* Barra de Oficinas no Topo */
-        .oficinas-top-bar { background: white; border: 1px solid #e2e8f0; border-radius: 10px; padding: 15px 20px; margin-bottom: 18px; box-shadow: 0 2px 4px rgba(0,0,0,0.03); }
-        .oficinas-top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; }
+        /* Barra de Oficinas e Locais no Topo */
+        .oficinas-top-bar { background: white; border: 1px solid #e2e8f0; border-radius: 10px; padding: 15px 20px; margin-bottom: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.03); }
+        .oficinas-top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 10px; }
         .oficinas-chips-container { display: flex; flex-wrap: wrap; gap: 8px; }
         .oficina-chip-label { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 999px; font-size: 0.86rem; font-weight: 600; color: #334155; cursor: pointer; user-select: none; transition: all 0.2s; }
         .oficina-chip-label:hover { border-color: #8b5cf6; background: #f5f3ff; }
         .oficina-chip-label input { display: none; }
         .oficina-chip-label.active { background: #7c3aed; color: white; border-color: #6d28d9; box-shadow: 0 2px 6px rgba(124, 58, 237, 0.25); }
-        .oficina-tag-mini { display: inline-block; background: #ede9fe; color: #6d28d9; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: bold; margin-top: 4px; }
+        .local-chip-label.active { background: #2563eb; color: white; border-color: #1d4ed8; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25); }
 
-        .search-main { width: 100%; padding: 12px 16px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.98rem; margin-bottom: 18px; outline: none; background: white; }
+        .oficina-tag-mini { display: inline-block; background: #ede9fe; color: #6d28d9; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: bold; margin-top: 4px; margin-right: 4px; }
+        .local-tag-mini { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; margin-top: 4px; margin-right: 3px; }
+        .local-tag-SEDE { background: #dbeafe; color: #1d4ed8; }
+        .local-tag-COMPLEXO { background: #ede9fe; color: #6d28d9; }
+        .local-tag-REGIONAL { background: #ccfbf1; color: #0f766e; }
+
+        .monitor-banner { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 0.92rem; font-weight: 600; }
+        .monitor-banner-alerta { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+
+        .search-main { width: 100%; padding: 12px 16px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.98rem; margin-bottom: 18px; outline: none; background: white; box-sizing: border-box; }
         .search-main:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
 
         .btn-action { padding: 7px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: 700; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: 0.2s; text-decoration: none; }
@@ -49,7 +58,7 @@
         .toast-sucesso { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
         .toast-erro { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
 
-        /* Modais (corrigido para rodapé nunca sumir em qualquer resolução/zoom) */
+        /* Modais (rodapé sempre fixo e visível) */
         .modal-overlay { position: fixed; inset: 0; padding: 16px; background: rgba(15, 23, 42, 0.68); z-index: 1000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(3px); }
         .modal-overlay-confirm { z-index: 1150; background: rgba(15, 23, 42, 0.78); }
         .modal-content { background: white; width: 100%; max-width: 640px; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.22); overflow: hidden; display: flex; flex-direction: column; max-height: calc(100vh - 32px); }
@@ -66,6 +75,10 @@
         .form-label { display: block; font-size: 0.84rem; font-weight: 700; color: #334155; margin-bottom: 5px; }
         .form-control { width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.94rem; outline: none; box-sizing: border-box; }
         .form-control:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12); }
+
+        .locais-check-group { display: flex; gap: 10px; flex-wrap: wrap; }
+        .local-check-pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; font-weight: 700; font-size: 0.86rem; cursor: pointer; user-select: none; }
+        .local-check-pill input { transform: scale(1.15); cursor: pointer; }
 
         .input-qtd-lote { width: 92px; padding: 7px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 700; text-align: center; }
         .box-info { display: inline-block; padding: 3px 7px; border-radius: 5px; font-size: 0.73rem; font-weight: bold; margin-right: 3px; margin-bottom: 3px; }
@@ -90,6 +103,16 @@
     </style>
 </head>
 <body>
+    <%
+        const locaisUser = Array.isArray(locaisPermitidos) ? locaisPermitidos : ['SEDE', 'COMPLEXO', 'REGIONAL'];
+        const isMonitor = user && user.cargo === 'Monitor';
+        const isAdmin = user && user.cargo === 'admin';
+        const podeSede = locaisUser.includes('SEDE');
+        const podeComplexo = locaisUser.includes('COMPLEXO');
+        const podeRegional = locaisUser.includes('REGIONAL');
+        const mapaLocalNome = { SEDE: 'Sede', COMPLEXO: 'Complexo', REGIONAL: 'Regional' };
+        const totalColunasTabela = 5 + (podeSede ? 1 : 0) + (podeComplexo ? 1 : 0) + (podeRegional ? 1 : 0);
+    %>
     <%- include('../partials/sidebar') %>
 
     <main class="main-content">
@@ -100,18 +123,42 @@
                     Cadastre materiais, registre entradas/saídas únicas ou em lote vinculadas a processos, emita comprovantes de saída e acompanhe o histórico.
                 </p>
             </div>
-            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                <button type="button" class="btn" style="background: #10b981; color: white; padding: 10px 16px; font-weight: bold;" onclick="abrirModalEntradaLote()">
-                    <i class="fas fa-dolly-flatbed"></i> Múltiplas Entradas (Lote)
-                </button>
-                <button type="button" class="btn" style="background: #f59e0b; color: white; padding: 10px 16px; font-weight: bold;" onclick="abrirModalSaidaLote()">
-                    <i class="fas fa-truck-loading"></i> Múltiplas Saídas + Comprovante
-                </button>
-                <button type="button" class="btn btn-primary" style="background: #2563eb; padding: 10px 16px; font-weight: bold;" onclick="abrirModalCadastro()">
-                    <i class="fas fa-plus-circle"></i> Novo Insumo
-                </button>
-            </div>
+            <% if (!isMonitor || locaisUser.length > 0) { %>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button type="button" class="btn" style="background: #10b981; color: white; padding: 10px 16px; font-weight: bold;" onclick="abrirModalEntradaLote()">
+                        <i class="fas fa-dolly-flatbed"></i> Múltiplas Entradas (Lote)
+                    </button>
+                    <button type="button" class="btn" style="background: #f59e0b; color: white; padding: 10px 16px; font-weight: bold;" onclick="abrirModalSaidaLote()">
+                        <i class="fas fa-truck-loading"></i> Múltiplas Saídas + Comprovante
+                    </button>
+                    <button type="button" class="btn btn-primary" style="background: #2563eb; padding: 10px 16px; font-weight: bold;" onclick="abrirModalCadastro()">
+                        <i class="fas fa-plus-circle"></i> Novo Insumo
+                    </button>
+                </div>
+            <% } %>
         </div>
+
+        <% if (isMonitor) { %>
+            <% if (locaisUser.length > 0) { %>
+                <div class="monitor-banner">
+                    <span>
+                        <i class="fas fa-map-marked-alt" style="margin-right: 6px;"></i>
+                        Você administra o(s) almoxarifado(s):
+                        <% locaisUser.forEach(loc => { %>
+                            <span class="local-tag-mini local-tag-<%= loc %>" style="font-size: 0.82rem; padding: 3px 10px; margin-left: 4px;"><%= mapaLocalNome[loc] || loc %></span>
+                        <% }) %>
+                    </span>
+                    <span style="font-size: 0.82rem; font-weight: 500; color: #3b82f6;">Exibindo apenas os insumos presentes nesses locais.</span>
+                </div>
+            <% } else { %>
+                <div class="monitor-banner monitor-banner-alerta">
+                    <span>
+                        <i class="fas fa-exclamation-triangle" style="margin-right: 6px;"></i>
+                        Nenhum almoxarifado (Sede, Complexo ou Regional) foi vinculado ao seu perfil de Monitor ainda. Solicite ao Administrador.
+                    </span>
+                </div>
+            <% } %>
+        <% } %>
 
         <% if (sucesso) { %>
             <div class="toast-banner toast-sucesso">
@@ -124,6 +171,29 @@
             <div class="toast-banner toast-erro">
                 <span><i class="fas fa-exclamation-triangle"></i> <%= erro %></span>
                 <button type="button" onclick="this.parentElement.remove()" style="background:none; border:none; color:inherit; cursor:pointer; font-size:1.1rem;">&times;</button>
+            </div>
+        <% } %>
+
+        <!-- FILTRO POR LOCAL (VISÍVEL QUANDO HÁ MAIS DE UM LOCAL DISPONÍVEL) -->
+        <% if (locaisUser.length > 1) { %>
+            <div class="oficinas-top-bar">
+                <div class="oficinas-top-header">
+                    <span style="font-weight: bold; color: #0f172a; font-size: 0.95rem;">
+                        <i class="fas fa-warehouse" style="color: #2563eb; margin-right: 6px;"></i> Filtrar por Almoxarifado (Local):
+                    </span>
+                    <button type="button" onclick="limparFiltroLocais()" id="btnLimparLocais" style="display: none; background: #f1f5f9; border: 1px solid #cbd5e1; color: #475569; padding: 4px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: bold; cursor: pointer;">
+                        <i class="fas fa-times"></i> Mostrar Todos
+                    </button>
+                </div>
+                <div class="oficinas-chips-container">
+                    <% locaisUser.forEach(loc => { %>
+                        <label class="oficina-chip-label local-chip-label">
+                            <input type="checkbox" class="local-check" value="<%= loc %>" onchange="onLocalFilterChange(this)">
+                            <i class="fas fa-check-circle" style="display: none; font-size: 0.85rem;"></i>
+                            <span>Almoxarifado <%= mapaLocalNome[loc] || loc %></span>
+                        </label>
+                    <% }) %>
+                </div>
             </div>
         <% } %>
 
@@ -165,27 +235,34 @@
                 <table class="table-custom">
                     <thead>
                         <tr>
-                            <th style="width: 25%;">Insumo (Clique para Detalhes)</th>
-                            <th style="width: 9%;">Ref</th>
-                            <th style="text-align: right; color: #059669; width: 11%;">Valor Unit.</th>
-                            <th style="text-align: center; color: #2563eb; width: 7%;">Sede</th>
-                            <th style="text-align: center; color: #8b5cf6; width: 7%;">Complexo</th>
-                            <th style="text-align: center; color: #0f766e; width: 7%;">Regional</th>
-                            <th style="text-align: center; background: #f1f5f9; width: 9%;">Total Físico</th>
-                            <th style="text-align: center; width: 25%;">Ações Rápidas</th>
+                            <th>Insumo (Clique para Detalhes)</th>
+                            <th>Ref</th>
+                            <th style="text-align: right; color: #059669;">Valor Unit.</th>
+                            <% if (podeSede) { %><th style="text-align: center; color: #2563eb;">Sede</th><% } %>
+                            <% if (podeComplexo) { %><th style="text-align: center; color: #8b5cf6;">Complexo</th><% } %>
+                            <% if (podeRegional) { %><th style="text-align: center; color: #0f766e;">Regional</th><% } %>
+                            <th style="text-align: center; background: #f1f5f9;">Total Físico</th>
+                            <th style="text-align: center;">Ações Rápidas</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <% insumos.forEach(item => { %>
+                        <% insumos.forEach(item => {
+                            const locaisItem = Array.isArray(item.locais) ? item.locais : ['COMPLEXO'];
+                            const locaisExibir = isMonitor ? locaisItem.filter(l => locaisUser.includes(l)) : locaisItem;
+                        %>
                             <tr class="insumo-row"
                                 data-busca="<%= (item.descricao + ' ' + (item.ref || '') + ' ' + (item.oficina || '')).toLowerCase() %>"
-                                data-oficina="<%= (item.oficina || 'uso geral').toLowerCase() %>">
+                                data-oficina="<%= (item.oficina || 'uso geral').toLowerCase() %>"
+                                data-locais="<%= locaisItem.join(',') %>">
                                 <td>
                                     <a href="/insumos-sem-vinculo/<%= item.id %>/detalhes" class="link-insumo">
                                         <i class="fas fa-search-plus" style="font-size: 0.82rem;"></i> <%= item.descricao %> (<%= item.unidade %>)
                                     </a>
                                     <div>
                                         <span class="oficina-tag-mini"><i class="fas fa-industry"></i> <%= item.oficina || 'Uso Geral' %></span>
+                                        <% locaisExibir.forEach(loc => { %>
+                                            <span class="local-tag-mini local-tag-<%= loc %>"><i class="fas fa-map-marker-alt"></i> <%= mapaLocalNome[loc] || loc %></span>
+                                        <% }) %>
                                     </div>
                                 </td>
                                 <td>
@@ -197,17 +274,29 @@
                                     <strong style="color: #047857; font-size: 0.94rem;">
                                         <%= Number(item.valor_unitario || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
                                     </strong>
-                                    <% if (item.valor_unitario > 0 && item.total_geral > 0) { %>
+                                    <% if (item.valor_unitario > 0 && item.total_visivel > 0) { %>
                                         <div style="font-size: 0.72rem; color: #64748b;">
                                             Total: <%= Number(item.valor_total_estoque || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
                                         </div>
                                     <% } %>
                                 </td>
-                                <td style="text-align: center; color: #2563eb; font-weight: 700;"><%= item.qtd_sede %></td>
-                                <td style="text-align: center; color: #8b5cf6; font-weight: 700;"><%= item.qtd_complexo %></td>
-                                <td style="text-align: center; color: #0f766e; font-weight: 700;"><%= item.qtd_regional %></td>
+                                <% if (podeSede) { %>
+                                    <td style="text-align: center; color: #2563eb; font-weight: 700;">
+                                        <%= locaisItem.includes('SEDE') ? item.qtd_sede : '-' %>
+                                    </td>
+                                <% } %>
+                                <% if (podeComplexo) { %>
+                                    <td style="text-align: center; color: #8b5cf6; font-weight: 700;">
+                                        <%= locaisItem.includes('COMPLEXO') ? item.qtd_complexo : '-' %>
+                                    </td>
+                                <% } %>
+                                <% if (podeRegional) { %>
+                                    <td style="text-align: center; color: #0f766e; font-weight: 700;">
+                                        <%= locaisItem.includes('REGIONAL') ? item.qtd_regional : '-' %>
+                                    </td>
+                                <% } %>
                                 <td style="text-align: center; font-size: 1.05rem; font-weight: 800; background: #f8fafc; color: #0f172a;">
-                                    <%= item.total_geral %>
+                                    <%= item.total_visivel %>
                                 </td>
                                 <td style="text-align: center;">
                                     <div style="display: flex; gap: 5px; justify-content: center; flex-wrap: wrap;">
@@ -229,7 +318,7 @@
                                             title="Editar Cadastro">
                                             <i class="fas fa-edit"></i>
                                         </button>
-                                        <% if (user && user.cargo === 'admin') { %>
+                                        <% if (isAdmin) { %>
                                             <button type="button" class="btn-action btn-excluir"
                                                 onclick='abrirModalExcluir(<%- JSON.stringify({ id: item.id, descricao: item.descricao, unidade: item.unidade, total_geral: item.total_geral }) %>)'
                                                 title="Apagar Insumo (Somente Admin)">
@@ -241,8 +330,8 @@
                             </tr>
                         <% }) %>
                         <tr id="linhaSemResultados" style="<%= insumos.length === 0 ? '' : 'display: none;' %>">
-                            <td colspan="8" style="text-align: center; color: #64748b; padding: 35px;">
-                                Nenhum insumo encontrado no Almoxarifado Atualizado. Clique em <strong>"Novo Insumo"</strong> para cadastrar.
+                            <td colspan="<%= totalColunasTabela %>" style="text-align: center; color: #64748b; padding: 35px;">
+                                Nenhum insumo encontrado para os filtros/locais selecionados.
                             </td>
                         </tr>
                     </tbody>
@@ -401,7 +490,7 @@
         </div>
 
         <!-- 4. AUDITORIA DE INSUMOS APAGADOS (VISÍVEL SOMENTE PARA ADMIN) -->
-        <% if (user && user.cargo === 'admin') { %>
+        <% if (isAdmin) { %>
             <div class="card-panel" style="border-color: #fecaca;">
                 <div class="card-header-custom" style="background: #991b1b;">
                     <span><i class="fas fa-trash-restore-alt"></i> Insumos Apagados (Auditoria Exclusiva de Administradores)</span>
@@ -471,7 +560,7 @@
                 <span><i class="fas fa-plus-circle"></i> Cadastrar Novo Insumo — Almoxarifado Atualizado</span>
                 <span class="close-modal" onclick="fecharModal('modalCadastro')">&times;</span>
             </div>
-            <form action="/insumos-sem-vinculo/criar" method="POST" class="modal-form">
+            <form action="/insumos-sem-vinculo/criar" method="POST" class="modal-form" onsubmit="return validarLocaisFormulario('cad_locais_check', 'erroCadastroInsumo')">
                 <div class="modal-body">
                     <div class="form-group">
                         <label class="form-label">Descrição / Nome do Material <span style="color:#ef4444;">*</span></label>
@@ -497,7 +586,28 @@
                         </div>
                     </div>
 
-                    <% if (user && user.cargo === 'admin') { %>
+                    <div class="form-group" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px;">
+                        <label class="form-label"><i class="fas fa-map-marker-alt"></i> Onde este insumo é encontrado? <span style="color:#ef4444;">*</span></label>
+                        <div class="locais-check-group">
+                            <% if (podeSede) { %>
+                                <label class="local-check-pill" style="color: #1d4ed8; border-color: #bfdbfe; background: #eff6ff;">
+                                    <input type="checkbox" name="locais" value="SEDE" class="cad_locais_check" <%= isMonitor ? 'checked' : '' %>> Almox. Sede
+                                </label>
+                            <% } %>
+                            <% if (podeComplexo) { %>
+                                <label class="local-check-pill" style="color: #6d28d9; border-color: #ddd6fe; background: #f5f3ff;">
+                                    <input type="checkbox" name="locais" value="COMPLEXO" class="cad_locais_check" checked> Almox. Complexo
+                                </label>
+                            <% } %>
+                            <% if (podeRegional) { %>
+                                <label class="local-check-pill" style="color: #0f766e; border-color: #99f6e4; background: #f0fdfa;">
+                                    <input type="checkbox" name="locais" value="REGIONAL" class="cad_locais_check" <%= isMonitor ? 'checked' : '' %>> Almox. Regional
+                                </label>
+                            <% } %>
+                        </div>
+                    </div>
+
+                    <% if (isAdmin) { %>
                         <div class="form-group" style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 12px;">
                             <label class="form-label" style="color: #065f46;">
                                 <i class="fas fa-dollar-sign"></i> Valor Unitário (R$) <span style="font-weight: normal; font-size: 0.76rem;">(Exclusivo Admin)</span>
@@ -510,21 +620,29 @@
                         <span style="font-size: 0.85rem; font-weight: bold; color: #0f172a; display: block; margin-bottom: 10px;">
                             <i class="fas fa-warehouse"></i> Saldo Inicial no Estoque (Opcional):
                         </span>
-                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
-                            <div>
-                                <label class="form-label" style="color:#2563eb;">Qtd. Sede</label>
-                                <input type="number" name="qtd_sede" step="0.01" min="0" value="0" class="form-control">
-                            </div>
-                            <div>
-                                <label class="form-label" style="color:#8b5cf6;">Qtd. Complexo</label>
-                                <input type="number" name="qtd_complexo" step="0.01" min="0" value="0" class="form-control">
-                            </div>
-                            <div>
-                                <label class="form-label" style="color:#0f766e;">Qtd. Regional</label>
-                                <input type="number" name="qtd_regional" step="0.01" min="0" value="0" class="form-control">
-                            </div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px;">
+                            <% if (podeSede) { %>
+                                <div>
+                                    <label class="form-label" style="color:#2563eb;">Qtd. Sede</label>
+                                    <input type="number" name="qtd_sede" step="0.01" min="0" value="0" class="form-control">
+                                </div>
+                            <% } %>
+                            <% if (podeComplexo) { %>
+                                <div>
+                                    <label class="form-label" style="color:#8b5cf6;">Qtd. Complexo</label>
+                                    <input type="number" name="qtd_complexo" step="0.01" min="0" value="0" class="form-control">
+                                </div>
+                            <% } %>
+                            <% if (podeRegional) { %>
+                                <div>
+                                    <label class="form-label" style="color:#0f766e;">Qtd. Regional</label>
+                                    <input type="number" name="qtd_regional" step="0.01" min="0" value="0" class="form-control">
+                                </div>
+                            <% } %>
                         </div>
                     </div>
+
+                    <div id="erroCadastroInsumo" style="display:none; margin-top: 10px; background:#fee2e2; color:#991b1b; padding:10px 12px; border-radius:6px; font-weight:600; font-size:0.86rem;"></div>
                 </div>
                 <div class="modal-footer" style="justify-content: flex-end;">
                     <button type="button" class="btn" style="background:#e2e8f0; color:#475569;" onclick="fecharModal('modalCadastro')">Cancelar</button>
@@ -541,7 +659,7 @@
                 <span><i class="fas fa-edit"></i> Editar Insumo — Almoxarifado Atualizado</span>
                 <span class="close-modal" onclick="fecharModal('modalEditar')">&times;</span>
             </div>
-            <form id="formEditarInsumo" method="POST" class="modal-form">
+            <form id="formEditarInsumo" method="POST" class="modal-form" onsubmit="return validarLocaisFormulario('edit_locais_check', 'erroEditarInsumo')">
                 <div class="modal-body">
                     <div class="form-group">
                         <label class="form-label">Descrição / Nome do Material <span style="color:#ef4444;">*</span></label>
@@ -567,7 +685,28 @@
                         </div>
                     </div>
 
-                    <% if (user && user.cargo === 'admin') { %>
+                    <div class="form-group" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px;">
+                        <label class="form-label"><i class="fas fa-map-marker-alt"></i> Locais onde este insumo é encontrado <span style="color:#ef4444;">*</span></label>
+                        <div class="locais-check-group">
+                            <% if (podeSede) { %>
+                                <label class="local-check-pill" style="color: #1d4ed8; border-color: #bfdbfe; background: #eff6ff;">
+                                    <input type="checkbox" name="locais" value="SEDE" id="edit_loc_SEDE" class="edit_locais_check"> Almox. Sede
+                                </label>
+                            <% } %>
+                            <% if (podeComplexo) { %>
+                                <label class="local-check-pill" style="color: #6d28d9; border-color: #ddd6fe; background: #f5f3ff;">
+                                    <input type="checkbox" name="locais" value="COMPLEXO" id="edit_loc_COMPLEXO" class="edit_locais_check"> Almox. Complexo
+                                </label>
+                            <% } %>
+                            <% if (podeRegional) { %>
+                                <label class="local-check-pill" style="color: #0f766e; border-color: #99f6e4; background: #f0fdfa;">
+                                    <input type="checkbox" name="locais" value="REGIONAL" id="edit_loc_REGIONAL" class="edit_locais_check"> Almox. Regional
+                                </label>
+                            <% } %>
+                        </div>
+                    </div>
+
+                    <% if (isAdmin) { %>
                         <div class="form-group" style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 12px;">
                             <label class="form-label" style="color: #065f46;">
                                 <i class="fas fa-dollar-sign"></i> Valor Unitário (R$) <span style="font-weight: normal; font-size: 0.76rem;">(Exclusivo Admin)</span>
@@ -575,6 +714,8 @@
                             <input type="number" name="valor_unitario" id="edit_valor_unitario" step="0.01" min="0" value="0.00" class="form-control" style="border-color: #6ee7b7; font-weight: 700;">
                         </div>
                     <% } %>
+
+                    <div id="erroEditarInsumo" style="display:none; margin-top: 10px; background:#fee2e2; color:#991b1b; padding:10px 12px; border-radius:6px; font-weight:600; font-size:0.86rem;"></div>
                 </div>
                 <div class="modal-footer" style="justify-content: flex-end;">
                     <button type="button" class="btn" style="background:#e2e8f0; color:#475569;" onclick="fecharModal('modalEditar')">Cancelar</button>
@@ -599,11 +740,11 @@
                         <table class="table-custom">
                             <thead>
                                 <tr>
-                                    <th style="width: 36%;">Insumo</th>
-                                    <th style="width: 15%;">Saldos Atuais</th>
-                                    <th style="text-align: center; color: #2563eb; width: 16%;">+ Entrada Sede</th>
-                                    <th style="text-align: center; color: #8b5cf6; width: 16%;">+ Entrada Complexo</th>
-                                    <th style="text-align: center; color: #0f766e; width: 17%;">+ Entrada Regional</th>
+                                    <th>Insumo</th>
+                                    <th>Saldos Atuais</th>
+                                    <% if (podeSede) { %><th style="text-align: center; color: #2563eb;">+ Entrada Sede</th><% } %>
+                                    <% if (podeComplexo) { %><th style="text-align: center; color: #8b5cf6;">+ Entrada Complexo</th><% } %>
+                                    <% if (podeRegional) { %><th style="text-align: center; color: #0f766e;">+ Entrada Regional</th><% } %>
                                 </tr>
                             </thead>
                             <tbody>
@@ -623,19 +764,25 @@
                                             <div style="font-size: 0.75rem; color: #64748b;">Ref: <%= item.ref || 'S/REF' %> | <%= item.oficina || 'Uso Geral' %></div>
                                         </td>
                                         <td>
-                                            <span class="box-info box-sede">S: <%= item.qtd_sede %></span>
-                                            <span class="box-info box-comp">C: <%= item.qtd_complexo %></span>
-                                            <span class="box-info box-regional">R: <%= item.qtd_regional %></span>
+                                            <% if (podeSede) { %><span class="box-info box-sede">S: <%= item.qtd_sede %></span><% } %>
+                                            <% if (podeComplexo) { %><span class="box-info box-comp">C: <%= item.qtd_complexo %></span><% } %>
+                                            <% if (podeRegional) { %><span class="box-info box-regional">R: <%= item.qtd_regional %></span><% } %>
                                         </td>
-                                        <td style="text-align: center;">
-                                            <input type="number" name="qtd_sede[]" id="ent_sede_<%= item.id %>" step="0.01" min="0" placeholder="0" class="input-qtd-lote input-ent-valor input-ent-sede" style="border-color: #bfdbfe;">
-                                        </td>
-                                        <td style="text-align: center;">
-                                            <input type="number" name="qtd_complexo[]" id="ent_comp_<%= item.id %>" step="0.01" min="0" placeholder="0" class="input-qtd-lote input-ent-valor input-ent-comp" style="border-color: #ddd6fe;">
-                                        </td>
-                                        <td style="text-align: center;">
-                                            <input type="number" name="qtd_regional[]" id="ent_reg_<%= item.id %>" step="0.01" min="0" placeholder="0" class="input-qtd-lote input-ent-valor input-ent-reg" style="border-color: #99f6e4;">
-                                        </td>
+                                        <% if (podeSede) { %>
+                                            <td style="text-align: center;">
+                                                <input type="number" name="qtd_sede[]" id="ent_sede_<%= item.id %>" step="0.01" min="0" placeholder="0" class="input-qtd-lote input-ent-valor input-ent-sede" style="border-color: #bfdbfe;">
+                                            </td>
+                                        <% } %>
+                                        <% if (podeComplexo) { %>
+                                            <td style="text-align: center;">
+                                                <input type="number" name="qtd_complexo[]" id="ent_comp_<%= item.id %>" step="0.01" min="0" placeholder="0" class="input-qtd-lote input-ent-valor input-ent-comp" style="border-color: #ddd6fe;">
+                                            </td>
+                                        <% } %>
+                                        <% if (podeRegional) { %>
+                                            <td style="text-align: center;">
+                                                <input type="number" name="qtd_regional[]" id="ent_reg_<%= item.id %>" step="0.01" min="0" placeholder="0" class="input-qtd-lote input-ent-valor input-ent-reg" style="border-color: #99f6e4;">
+                                            </td>
+                                        <% } %>
                                     </tr>
                                 <% }) %>
                             </tbody>
@@ -690,10 +837,10 @@
                                         data-unidade="<%= item.unidade %>"
                                         data-busca="<%= (item.descricao + ' ' + (item.ref || '') + ' ' + (item.oficina || '')).toLowerCase() %>">
                                         <td style="text-align: center;">
-                                            <% if (item.total_geral > 0) { %>
+                                            <% if (item.total_visivel > 0) { %>
                                                 <input type="checkbox" name="selecionados" value="<%= item.id %>" id="chk_sai_<%= item.id %>" class="chk-saida-lote" style="transform: scale(1.35); accent-color: #f59e0b; cursor: pointer;" onchange="toggleLinhaSaida('<%= item.id %>')">
                                             <% } else { %>
-                                                <i class="fas fa-ban" style="color: #cbd5e1;" title="Sem saldo disponível"></i>
+                                                <i class="fas fa-ban" style="color: #cbd5e1;" title="Sem saldo disponível nos seus locais"></i>
                                             <% } %>
                                         </td>
                                         <td>
@@ -701,16 +848,16 @@
                                             <div style="font-size: 0.75rem; color: #64748b;">Ref: <%= item.ref || 'S/REF' %> | <%= item.oficina || 'Uso Geral' %></div>
                                         </td>
                                         <td>
-                                            <span class="box-info box-sede">Sede: <%= item.qtd_sede %></span>
-                                            <span class="box-info box-comp">Comp: <%= item.qtd_complexo %></span>
-                                            <span class="box-info box-regional">Reg: <%= item.qtd_regional %></span>
+                                            <% if (podeSede) { %><span class="box-info box-sede">Sede: <%= item.qtd_sede %></span><% } %>
+                                            <% if (podeComplexo) { %><span class="box-info box-comp">Comp: <%= item.qtd_complexo %></span><% } %>
+                                            <% if (podeRegional) { %><span class="box-info box-regional">Reg: <%= item.qtd_regional %></span><% } %>
                                         </td>
                                         <td>
                                             <select name="origem_<%= item.id %>" id="origem_sai_<%= item.id %>" class="form-control" disabled onchange="atualizarMaxSaida('<%= item.id %>')">
                                                 <option value="" disabled selected>Escolha de onde tirar...</option>
-                                                <% if (item.qtd_sede > 0) { %><option value="SEDE" data-saldo="<%= item.qtd_sede %>">Almox. Sede (<%= item.qtd_sede %> disp.)</option><% } %>
-                                                <% if (item.qtd_complexo > 0) { %><option value="COMPLEXO" data-saldo="<%= item.qtd_complexo %>">Almox. Complexo (<%= item.qtd_complexo %> disp.)</option><% } %>
-                                                <% if (item.qtd_regional > 0) { %><option value="REGIONAL" data-saldo="<%= item.qtd_regional %>">Almox. Regional (<%= item.qtd_regional %> disp.)</option><% } %>
+                                                <% if (podeSede && item.qtd_sede > 0) { %><option value="SEDE" data-saldo="<%= item.qtd_sede %>">Almox. Sede (<%= item.qtd_sede %> disp.)</option><% } %>
+                                                <% if (podeComplexo && item.qtd_complexo > 0) { %><option value="COMPLEXO" data-saldo="<%= item.qtd_complexo %>">Almox. Complexo (<%= item.qtd_complexo %> disp.)</option><% } %>
+                                                <% if (podeRegional && item.qtd_regional > 0) { %><option value="REGIONAL" data-saldo="<%= item.qtd_regional %>">Almox. Regional (<%= item.qtd_regional %> disp.)</option><% } %>
                                             </select>
                                         </td>
                                         <td>
@@ -794,7 +941,7 @@
     </div>
 
     <!-- MODAL 6: APAGAR INSUMO COM MOTIVO OBRIGATÓRIO (SOMENTE ADMIN) -->
-    <% if (user && user.cargo === 'admin') { %>
+    <% if (isAdmin) { %>
         <div id="modalExcluir" class="modal-overlay">
             <div class="modal-content">
                 <div class="modal-header" style="background: #dc2626;">
@@ -826,6 +973,9 @@
 
     <script>
         const USUARIO_ATUAL = <%- JSON.stringify(user ? user.username : 'Sistema') %>;
+        const PODE_SEDE = <%= podeSede ? 'true' : 'false' %>;
+        const PODE_COMPLEXO = <%= podeComplexo ? 'true' : 'false' %>;
+        const PODE_REGIONAL = <%= podeRegional ? 'true' : 'false' %>;
         let operacaoPendente = null; // 'ENTRADA' | 'SAIDA'
 
         function escaparHtml(str) {
@@ -837,7 +987,21 @@
                 .replace(/'/g, '&#39;');
         }
 
+        function validarLocaisFormulario(classeCheck, idBoxErro) {
+            const marcados = document.querySelectorAll('.' + classeCheck + ':checked').length;
+            const box = document.getElementById(idBoxErro);
+            if (marcados === 0) {
+                box.textContent = 'Selecione pelo menos um local (Almoxarifado) onde o insumo é encontrado.';
+                box.style.display = 'block';
+                return false;
+            }
+            box.style.display = 'none';
+            return true;
+        }
+
         function abrirModalCadastro() {
+            const box = document.getElementById('erroCadastroInsumo');
+            if (box) box.style.display = 'none';
             document.getElementById('modalCadastro').style.display = 'flex';
         }
 
@@ -848,11 +1012,19 @@
             document.getElementById('edit_ref').value = item.ref || '';
             document.getElementById('edit_oficina').value = item.oficina || 'Uso Geral';
 
+            const locaisItem = Array.isArray(item.locais) ? item.locais : ['COMPLEXO'];
+            ['SEDE', 'COMPLEXO', 'REGIONAL'].forEach(loc => {
+                const chk = document.getElementById('edit_loc_' + loc);
+                if (chk) chk.checked = locaisItem.includes(loc);
+            });
+
             const inputValor = document.getElementById('edit_valor_unitario');
             if (inputValor) {
                 inputValor.value = Number(item.valor_unitario || 0).toFixed(2);
             }
 
+            const box = document.getElementById('erroEditarInsumo');
+            if (box) box.style.display = 'none';
             document.getElementById('modalEditar').style.display = 'flex';
         }
 
@@ -888,7 +1060,10 @@
 
             if (insumoIdFoco) {
                 const tr = document.getElementById('tr_ent_' + insumoIdFoco);
-                const inp = document.getElementById('ent_sede_' + insumoIdFoco);
+                const inp =
+                    document.getElementById('ent_sede_' + insumoIdFoco) ||
+                    document.getElementById('ent_comp_' + insumoIdFoco) ||
+                    document.getElementById('ent_reg_' + insumoIdFoco);
                 if (tr) tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 if (inp) setTimeout(() => inp.focus(), 150);
             }
@@ -908,21 +1083,23 @@
             const itensResumo = [];
 
             document.querySelectorAll('.tr-modal-entrada').forEach(tr => {
-                const s = parseFloat(tr.querySelector('.input-ent-sede').value) || 0;
-                const c = parseFloat(tr.querySelector('.input-ent-comp').value) || 0;
-                const r = parseFloat(tr.querySelector('.input-ent-reg').value) || 0;
+                const elS = tr.querySelector('.input-ent-sede');
+                const elC = tr.querySelector('.input-ent-comp');
+                const elR = tr.querySelector('.input-ent-reg');
+
+                const s = elS ? (parseFloat(elS.value) || 0) : 0;
+                const c = elC ? (parseFloat(elC.value) || 0) : 0;
+                const r = elR ? (parseFloat(elR.value) || 0) : 0;
 
                 if (s > 0 || c > 0 || r > 0) {
-                    const sAtual = parseFloat(tr.getAttribute('data-sede-atual')) || 0;
-                    const cAtual = parseFloat(tr.getAttribute('data-comp-atual')) || 0;
-                    const rAtual = parseFloat(tr.getAttribute('data-reg-atual')) || 0;
+                    const sAtual = PODE_SEDE ? (parseFloat(tr.getAttribute('data-sede-atual')) || 0) : 0;
+                    const cAtual = PODE_COMPLEXO ? (parseFloat(tr.getAttribute('data-comp-atual')) || 0) : 0;
+                    const rAtual = PODE_REGIONAL ? (parseFloat(tr.getAttribute('data-reg-atual')) || 0) : 0;
                     itensResumo.push({
                         descricao: tr.getAttribute('data-descricao'),
                         unidade: tr.getAttribute('data-unidade'),
                         s, c, r,
-                        sNovo: sAtual + s,
-                        cNovo: cAtual + c,
-                        rNovo: rAtual + r
+                        novoTotalVisivel: Number((sAtual + s + cAtual + c + rAtual + r).toFixed(2))
                     });
                 }
             });
@@ -957,9 +1134,9 @@
             document.getElementById('resumoThead').innerHTML = `
                 <tr>
                     <th>Insumo</th>
-                    <th style="text-align:center;">+ Sede</th>
-                    <th style="text-align:center;">+ Complexo</th>
-                    <th style="text-align:center;">+ Regional</th>
+                    ${PODE_SEDE ? '<th style="text-align:center;">+ Sede</th>' : ''}
+                    ${PODE_COMPLEXO ? '<th style="text-align:center;">+ Complexo</th>' : ''}
+                    ${PODE_REGIONAL ? '<th style="text-align:center;">+ Regional</th>' : ''}
                     <th style="text-align:center;">Novo Total</th>
                 </tr>
             `;
@@ -967,10 +1144,10 @@
             document.getElementById('resumoTbody').innerHTML = itensResumo.map(it => `
                 <tr>
                     <td><strong>${escaparHtml(it.descricao)}</strong> (${escaparHtml(it.unidade)})</td>
-                    <td style="text-align:center; color:#2563eb; font-weight:700;">${it.s > 0 ? '+' + it.s : '-'}</td>
-                    <td style="text-align:center; color:#7c3aed; font-weight:700;">${it.c > 0 ? '+' + it.c : '-'}</td>
-                    <td style="text-align:center; color:#0f766e; font-weight:700;">${it.r > 0 ? '+' + it.r : '-'}</td>
-                    <td style="text-align:center; font-weight:800; color:#0f172a;">${Number((it.sNovo + it.cNovo + it.rNovo).toFixed(2))} ${escaparHtml(it.unidade)}</td>
+                    ${PODE_SEDE ? `<td style="text-align:center; color:#2563eb; font-weight:700;">${it.s > 0 ? '+' + it.s : '-'}</td>` : ''}
+                    ${PODE_COMPLEXO ? `<td style="text-align:center; color:#7c3aed; font-weight:700;">${it.c > 0 ? '+' + it.c : '-'}</td>` : ''}
+                    ${PODE_REGIONAL ? `<td style="text-align:center; color:#0f766e; font-weight:700;">${it.r > 0 ? '+' + it.r : '-'}</td>` : ''}
+                    <td style="text-align:center; font-weight:800; color:#0f172a;">${it.novoTotalVisivel} ${escaparHtml(it.unidade)}</td>
                 </tr>
             `).join('');
 
@@ -1213,6 +1390,30 @@
             }
         }
 
+        function onLocalFilterChange(checkbox) {
+            const label = checkbox.closest('.oficina-chip-label');
+            const icon = label.querySelector('i');
+            if (checkbox.checked) {
+                label.classList.add('active');
+                if (icon) icon.style.display = 'inline-block';
+            } else {
+                label.classList.remove('active');
+                if (icon) icon.style.display = 'none';
+            }
+            aplicarFiltros();
+        }
+
+        function limparFiltroLocais() {
+            document.querySelectorAll('.local-check').forEach(cb => {
+                cb.checked = false;
+                const label = cb.closest('.oficina-chip-label');
+                const icon = label.querySelector('i');
+                label.classList.remove('active');
+                if (icon) icon.style.display = 'none';
+            });
+            aplicarFiltros();
+        }
+
         function onOficinaChange(checkbox) {
             const label = checkbox.closest('.oficina-chip-label');
             const icon = label.querySelector('i');
@@ -1240,19 +1441,25 @@
         function aplicarFiltros() {
             const termo = document.getElementById('globalSearch').value.toLowerCase().trim();
             const oficinasSelecionadas = Array.from(document.querySelectorAll('.oficina-check:checked')).map(c => c.value);
+            const locaisSelecionados = Array.from(document.querySelectorAll('.local-check:checked')).map(c => c.value);
 
-            const btnLimpar = document.getElementById('btnLimparOficinas');
-            if (btnLimpar) btnLimpar.style.display = oficinasSelecionadas.length > 0 ? 'inline-block' : 'none';
+            const btnLimparOf = document.getElementById('btnLimparOficinas');
+            if (btnLimparOf) btnLimparOf.style.display = oficinasSelecionadas.length > 0 ? 'inline-block' : 'none';
+
+            const btnLimparLoc = document.getElementById('btnLimparLocais');
+            if (btnLimparLoc) btnLimparLoc.style.display = locaisSelecionados.length > 0 ? 'inline-block' : 'none';
 
             let visiveis = 0;
             document.querySelectorAll('.insumo-row').forEach(row => {
                 const busca = row.getAttribute('data-busca') || '';
                 const oficina = row.getAttribute('data-oficina') || '';
+                const locaisRow = (row.getAttribute('data-locais') || '').split(',').filter(Boolean);
 
                 const bateTexto = !termo || busca.includes(termo);
                 const bateOficina = oficinasSelecionadas.length === 0 || oficinasSelecionadas.includes(oficina);
+                const bateLocal = locaisSelecionados.length === 0 || locaisSelecionados.some(loc => locaisRow.includes(loc));
 
-                if (bateTexto && bateOficina) {
+                if (bateTexto && bateOficina && bateLocal) {
                     row.style.display = '';
                     visiveis++;
                 } else {

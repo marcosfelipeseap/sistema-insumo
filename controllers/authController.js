@@ -2,7 +2,6 @@ const bcrypt = require('bcrypt'); // Se você instalou o bcryptjs, mude esta lin
 const supabase = require('../config/db');
 
 exports.getLogin = (req, res) => {
-    // Se o usuário já estiver logado, faz a triagem de redirecionamento padrão
     if (req.session && req.session.user) {
         if (req.session.user.cargo === 'Monitor') return res.redirect('/insumos-sem-vinculo');
         return res.redirect('/processos');
@@ -16,7 +15,6 @@ exports.getCadastro = (req, res) => {
 };
 
 exports.postLogin = async (req, res) => {
-    // Adicionado 'destino' para capturar a escolha do usuário
     const { login, senha, destino } = req.body;
 
     if (!login || !senha) {
@@ -45,15 +43,14 @@ exports.postLogin = async (req, res) => {
         id: usuario.id, 
         username: usuario.nome, 
         loginUsuario: usuario.usuario,
-        cargo: usuario.cargo 
+        cargo: usuario.cargo,
+        locais_acesso: Array.isArray(usuario.locais_acesso) ? usuario.locais_acesso : []
     };
 
-    // Monitor sempre vai direto para o Almoxarifado Atualizado
     if (usuario.cargo === 'Monitor') {
         return res.redirect('/insumos-sem-vinculo');
     }
     
-    // Lógica de Redirecionamento baseada na escolha do usuário
     if (destino === 'almoxarifado' && usuario.cargo !== 'solicitante') {
         return res.redirect('/almoxarifado');
     }

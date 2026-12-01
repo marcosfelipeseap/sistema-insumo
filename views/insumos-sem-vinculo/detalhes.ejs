@@ -26,6 +26,11 @@
         .badge-mov-ajuste { background: #e0f2fe; color: #0369a1; }
         .badge-mov-exclusao { background: #f1f5f9; color: #991b1b; border: 1px solid #fca5a5; }
 
+        .local-tag-mini { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; margin-left: 4px; }
+        .local-tag-SEDE { background: #dbeafe; color: #1d4ed8; }
+        .local-tag-COMPLEXO { background: #ede9fe; color: #6d28d9; }
+        .local-tag-REGIONAL { background: #ccfbf1; color: #0f766e; }
+
         /* Modais (rodapé sempre fixo e visível) */
         .modal-overlay { position: fixed; inset: 0; padding: 16px; background: rgba(15, 23, 42, 0.72); z-index: 1100; display: none; align-items: center; justify-content: center; backdrop-filter: blur(3px); }
         .modal-content { background: white; width: 100%; max-width: 680px; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.22); overflow: hidden; display: flex; flex-direction: column; max-height: calc(100vh - 32px); }
@@ -43,6 +48,17 @@
     </style>
 </head>
 <body>
+    <%
+        const locaisUser = Array.isArray(locaisPermitidos) ? locaisPermitidos : ['SEDE', 'COMPLEXO', 'REGIONAL'];
+        const isMonitor = user && user.cargo === 'Monitor';
+        const isAdmin = user && user.cargo === 'admin';
+        const podeSede = locaisUser.includes('SEDE');
+        const podeComplexo = locaisUser.includes('COMPLEXO');
+        const podeRegional = locaisUser.includes('REGIONAL');
+        const mapaLocalNome = { SEDE: 'Sede', COMPLEXO: 'Complexo', REGIONAL: 'Regional' };
+        const locaisItem = Array.isArray(insumo.locais) ? insumo.locais : ['COMPLEXO'];
+        const locaisExibir = isMonitor ? locaisItem.filter(l => locaisUser.includes(l)) : locaisItem;
+    %>
     <%- include('../partials/sidebar') %>
 
     <main class="main-content">
@@ -89,6 +105,9 @@
                 <span style="background: #ede9fe; color: #6d28d9; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: bold;">
                     <i class="fas fa-industry"></i> <%= insumo.oficina || 'Uso Geral' %>
                 </span>
+                <% locaisExibir.forEach(loc => { %>
+                    <span class="local-tag-mini local-tag-<%= loc %>"><i class="fas fa-map-marker-alt"></i> <%= mapaLocalNome[loc] || loc %></span>
+                <% }) %>
                 <h2 style="color: #0f172a; margin: 8px 0 4px 0;"><%= insumo.descricao %></h2>
                 <p style="color: #64748b; margin: 0;">
                     Unidade: <strong><%= insumo.unidade %></strong> | Referência (Ref): <strong><%= insumo.ref || 'S/REF' %></strong>
@@ -103,21 +122,27 @@
 
             <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
                 <div style="display: flex; gap: 18px; background: #f8fafc; padding: 12px 20px; border-radius: 8px; border: 1px solid #e2e8f0;">
-                    <div>
-                        <span style="font-size: 0.78rem; color: #64748b; display: block;">Saldo Sede</span>
-                        <strong style="color: #2563eb; font-size: 1.2rem;"><%= insumo.qtd_sede %></strong>
-                    </div>
-                    <div>
-                        <span style="font-size: 0.78rem; color: #64748b; display: block;">Saldo Complexo</span>
-                        <strong style="color: #8b5cf6; font-size: 1.2rem;"><%= insumo.qtd_complexo %></strong>
-                    </div>
-                    <div>
-                        <span style="font-size: 0.78rem; color: #64748b; display: block;">Saldo Regional</span>
-                        <strong style="color: #0f766e; font-size: 1.2rem;"><%= insumo.qtd_regional %></strong>
-                    </div>
+                    <% if (podeSede) { %>
+                        <div>
+                            <span style="font-size: 0.78rem; color: #64748b; display: block;">Saldo Sede</span>
+                            <strong style="color: #2563eb; font-size: 1.2rem;"><%= insumo.qtd_sede %></strong>
+                        </div>
+                    <% } %>
+                    <% if (podeComplexo) { %>
+                        <div>
+                            <span style="font-size: 0.78rem; color: #64748b; display: block;">Saldo Complexo</span>
+                            <strong style="color: #8b5cf6; font-size: 1.2rem;"><%= insumo.qtd_complexo %></strong>
+                        </div>
+                    <% } %>
+                    <% if (podeRegional) { %>
+                        <div>
+                            <span style="font-size: 0.78rem; color: #64748b; display: block;">Saldo Regional</span>
+                            <strong style="color: #0f766e; font-size: 1.2rem;"><%= insumo.qtd_regional %></strong>
+                        </div>
+                    <% } %>
                     <div style="background: #f1f5f9; padding: 0 12px; border-radius: 6px; border-left: 2px solid #cbd5e1;">
                         <span style="font-size: 0.78rem; color: #334155; display: block; font-weight: bold;">TOTAL FÍSICO</span>
-                        <strong style="color: #0f172a; font-size: 1.25rem;"><%= insumo.total_geral %> <%= insumo.unidade %></strong>
+                        <strong style="color: #0f172a; font-size: 1.25rem;"><%= insumo.total_visivel %> <%= insumo.unidade %></strong>
                     </div>
                 </div>
 
@@ -129,12 +154,12 @@
                         <button type="button" class="btn" style="background:#f59e0b; color:white; font-weight:bold;" onclick="alternarPainel('painelSaida')">
                             <i class="fas fa-arrow-up"></i> Nova Saída + Comprovante
                         </button>
-                        <% if (user && user.cargo !== 'Monitor') { %>
+                        <% if (!isMonitor) { %>
                             <button type="button" class="btn" style="background:#0284c7; color:white; font-weight:bold;" onclick="alternarPainel('painelAjuste')">
                                 <i class="fas fa-sliders-h"></i> Ajustar Saldos
                             </button>
                         <% } %>
-                        <% if (user && user.cargo === 'admin') { %>
+                        <% if (isAdmin) { %>
                             <button type="button" class="btn" style="background:#059669; color:white; font-weight:bold;" onclick="alternarPainel('painelValorUnitario')">
                                 <i class="fas fa-dollar-sign"></i> Editar Valor Unit.
                             </button>
@@ -154,18 +179,24 @@
                 <form id="formEntradaDetalhe" action="/insumos-sem-vinculo/entrada/lote" method="POST" onsubmit="return abrirResumoEntradaDetalhe(event)" style="display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end;">
                     <input type="hidden" name="return_to" value="/insumos-sem-vinculo/<%= insumo.id %>/detalhes">
                     <input type="hidden" name="insumos_ids[]" value="<%= insumo.id %>">
-                    <div style="width: 140px;">
-                        <label style="font-size:0.82rem; font-weight:bold; color:#166534;">+ Qtd Sede:</label>
-                        <input type="number" name="qtd_sede[]" id="det_ent_sede" step="0.01" min="0" placeholder="0" class="form-control">
-                    </div>
-                    <div style="width: 140px;">
-                        <label style="font-size:0.82rem; font-weight:bold; color:#166534;">+ Qtd Complexo:</label>
-                        <input type="number" name="qtd_complexo[]" id="det_ent_comp" step="0.01" min="0" placeholder="0" class="form-control">
-                    </div>
-                    <div style="width: 140px;">
-                        <label style="font-size:0.82rem; font-weight:bold; color:#166534;">+ Qtd Regional:</label>
-                        <input type="number" name="qtd_regional[]" id="det_ent_reg" step="0.01" min="0" placeholder="0" class="form-control">
-                    </div>
+                    <% if (podeSede) { %>
+                        <div style="width: 140px;">
+                            <label style="font-size:0.82rem; font-weight:bold; color:#166534;">+ Qtd Sede:</label>
+                            <input type="number" name="qtd_sede[]" id="det_ent_sede" step="0.01" min="0" placeholder="0" class="form-control">
+                        </div>
+                    <% } %>
+                    <% if (podeComplexo) { %>
+                        <div style="width: 140px;">
+                            <label style="font-size:0.82rem; font-weight:bold; color:#166534;">+ Qtd Complexo:</label>
+                            <input type="number" name="qtd_complexo[]" id="det_ent_comp" step="0.01" min="0" placeholder="0" class="form-control">
+                        </div>
+                    <% } %>
+                    <% if (podeRegional) { %>
+                        <div style="width: 140px;">
+                            <label style="font-size:0.82rem; font-weight:bold; color:#166534;">+ Qtd Regional:</label>
+                            <input type="number" name="qtd_regional[]" id="det_ent_reg" step="0.01" min="0" placeholder="0" class="form-control">
+                        </div>
+                    <% } %>
                     <div style="flex: 1; min-width: 240px;">
                         <label style="font-size:0.82rem; font-weight:bold; color:#166534;">Observação:</label>
                         <input type="text" name="observacao" id="det_ent_obs" placeholder="Opcional" class="form-control">
@@ -187,9 +218,9 @@
                     <div style="width: 210px;">
                         <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Origem da Baixa <span style="color:#ef4444;">*</span></label>
                         <select name="origem_<%= insumo.id %>" id="det_sai_origem" class="form-control" required>
-                            <% if (insumo.qtd_sede > 0) { %><option value="SEDE" data-saldo="<%= insumo.qtd_sede %>">Almox. Sede (<%= insumo.qtd_sede %> disp.)</option><% } %>
-                            <% if (insumo.qtd_complexo > 0) { %><option value="COMPLEXO" data-saldo="<%= insumo.qtd_complexo %>">Almox. Complexo (<%= insumo.qtd_complexo %> disp.)</option><% } %>
-                            <% if (insumo.qtd_regional > 0) { %><option value="REGIONAL" data-saldo="<%= insumo.qtd_regional %>">Almox. Regional (<%= insumo.qtd_regional %> disp.)</option><% } %>
+                            <% if (podeSede && insumo.qtd_sede > 0) { %><option value="SEDE" data-saldo="<%= insumo.qtd_sede %>">Almox. Sede (<%= insumo.qtd_sede %> disp.)</option><% } %>
+                            <% if (podeComplexo && insumo.qtd_complexo > 0) { %><option value="COMPLEXO" data-saldo="<%= insumo.qtd_complexo %>">Almox. Complexo (<%= insumo.qtd_complexo %> disp.)</option><% } %>
+                            <% if (podeRegional && insumo.qtd_regional > 0) { %><option value="REGIONAL" data-saldo="<%= insumo.qtd_regional %>">Almox. Regional (<%= insumo.qtd_regional %> disp.)</option><% } %>
                         </select>
                     </div>
                     <div style="width: 130px;">
@@ -225,40 +256,42 @@
             </div>
 
             <!-- PAINEL 3: AJUSTE MANUAL DE SALDOS FÍSICOS -->
-            <div id="painelAjuste" class="form-box" style="background: #fef3c7; border-color: #fde68a;">
-                <h3 style="margin-top:0; color:#92400e; font-size:1.05rem;"><i class="fas fa-exclamation-circle"></i> Ajuste Manual de Estoque Físico</h3>
-                <form action="/insumos-sem-vinculo/<%= insumo.id %>/ajustar" method="POST" enctype="multipart/form-data" style="display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end;">
-                    <div style="width: 130px;">
-                        <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Sede (Real):</label>
-                        <input type="number" name="qtd_sede" step="0.01" min="0" value="<%= insumo.qtd_sede %>" required class="form-control">
-                    </div>
-                    <div style="width: 130px;">
-                        <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Complexo (Real):</label>
-                        <input type="number" name="qtd_complexo" step="0.01" min="0" value="<%= insumo.qtd_complexo %>" required class="form-control">
-                    </div>
-                    <div style="width: 130px;">
-                        <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Regional (Real):</label>
-                        <input type="number" name="qtd_regional" step="0.01" min="0" value="<%= insumo.qtd_regional %>" required class="form-control">
-                    </div>
-                    <div style="flex: 1; min-width: 240px;">
-                        <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Justificativa / Motivo *</label>
-                        <input type="text" name="justificativa" required placeholder="Ex: Correção de contagem, avaria, etc." class="form-control">
-                    </div>
-                    <div style="flex: 1; min-width: 230px;">
-                        <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">
-                            Documento PDF <%- (user && user.cargo === 'admin') ? '(Opcional)' : '<span style="color:#ef4444;">*</span>' %>
-                        </label>
-                        <input type="file" name="documento" accept=".pdf" class="form-control" style="background:white; padding:6px;" <%= (user && user.cargo !== 'admin') ? 'required' : '' %>>
-                    </div>
-                    <div style="display:flex; gap:8px;">
-                        <button type="submit" class="btn" style="background:#10b981; color:white; font-weight:bold;"><i class="fas fa-save"></i> Salvar Ajuste</button>
-                        <button type="button" class="btn" style="background:#94a3b8; color:white;" onclick="alternarPainel('painelAjuste')">Cancelar</button>
-                    </div>
-                </form>
-            </div>
+            <% if (!isMonitor) { %>
+                <div id="painelAjuste" class="form-box" style="background: #fef3c7; border-color: #fde68a;">
+                    <h3 style="margin-top:0; color:#92400e; font-size:1.05rem;"><i class="fas fa-exclamation-circle"></i> Ajuste Manual de Estoque Físico</h3>
+                    <form action="/insumos-sem-vinculo/<%= insumo.id %>/ajustar" method="POST" enctype="multipart/form-data" style="display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end;">
+                        <div style="width: 130px;">
+                            <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Sede (Real):</label>
+                            <input type="number" name="qtd_sede" step="0.01" min="0" value="<%= insumo.qtd_sede %>" required class="form-control">
+                        </div>
+                        <div style="width: 130px;">
+                            <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Complexo (Real):</label>
+                            <input type="number" name="qtd_complexo" step="0.01" min="0" value="<%= insumo.qtd_complexo %>" required class="form-control">
+                        </div>
+                        <div style="width: 130px;">
+                            <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Regional (Real):</label>
+                            <input type="number" name="qtd_regional" step="0.01" min="0" value="<%= insumo.qtd_regional %>" required class="form-control">
+                        </div>
+                        <div style="flex: 1; min-width: 240px;">
+                            <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">Justificativa / Motivo *</label>
+                            <input type="text" name="justificativa" required placeholder="Ex: Correção de contagem, avaria, etc." class="form-control">
+                        </div>
+                        <div style="flex: 1; min-width: 230px;">
+                            <label style="font-size:0.82rem; font-weight:bold; color:#92400e;">
+                                Documento PDF <%- isAdmin ? '(Opcional)' : '<span style="color:#ef4444;">*</span>' %>
+                            </label>
+                            <input type="file" name="documento" accept=".pdf" class="form-control" style="background:white; padding:6px;" <%= !isAdmin ? 'required' : '' %>>
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <button type="submit" class="btn" style="background:#10b981; color:white; font-weight:bold;"><i class="fas fa-save"></i> Salvar Ajuste</button>
+                            <button type="button" class="btn" style="background:#94a3b8; color:white;" onclick="alternarPainel('painelAjuste')">Cancelar</button>
+                        </div>
+                    </form>
+                </div>
+            <% } %>
 
             <!-- PAINEL 4: EDITAR VALOR UNITÁRIO (EXCLUSIVO ADMIN) -->
-            <% if (user && user.cargo === 'admin') { %>
+            <% if (isAdmin) { %>
                 <div id="painelValorUnitario" class="form-box" style="background: #ecfdf5; border-color: #6ee7b7;">
                     <h3 style="margin-top:0; color:#065f46; font-size:1.05rem;"><i class="fas fa-dollar-sign"></i> Definir / Atualizar Valor Unitário (Exclusivo Admin)</h3>
                     <form action="/insumos-sem-vinculo/<%= insumo.id %>/editar" method="POST" style="display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end;">
@@ -383,7 +416,7 @@
     </div>
 
     <!-- MODAL APAGAR INSUMO (SOMENTE ADMIN) -->
-    <% if (user && user.cargo === 'admin' && !insumo.excluido) { %>
+    <% if (isAdmin && !insumo.excluido) { %>
         <div id="modalExcluirDetalhe" class="modal-overlay">
             <div class="modal-content">
                 <div class="modal-header" style="background: #dc2626;">
@@ -419,6 +452,9 @@
             qtd_regional: insumo.qtd_regional
         }) %>;
         const USUARIO_DETALHE = <%- JSON.stringify(user ? user.username : 'Sistema') %>;
+        const PODE_SEDE = <%= podeSede ? 'true' : 'false' %>;
+        const PODE_COMPLEXO = <%= podeComplexo ? 'true' : 'false' %>;
+        const PODE_REGIONAL = <%= podeRegional ? 'true' : 'false' %>;
         let operacaoDetalhePendente = null;
 
         function escaparHtml(str) {
@@ -471,9 +507,13 @@
 
         function abrirResumoEntradaDetalhe(event) {
             event.preventDefault();
-            const s = parseFloat(document.getElementById('det_ent_sede').value) || 0;
-            const c = parseFloat(document.getElementById('det_ent_comp').value) || 0;
-            const r = parseFloat(document.getElementById('det_ent_reg').value) || 0;
+            const elS = document.getElementById('det_ent_sede');
+            const elC = document.getElementById('det_ent_comp');
+            const elR = document.getElementById('det_ent_reg');
+
+            const s = elS ? (parseFloat(elS.value) || 0) : 0;
+            const c = elC ? (parseFloat(elC.value) || 0) : 0;
+            const r = elR ? (parseFloat(elR.value) || 0) : 0;
             const obs = document.getElementById('det_ent_obs').value.trim() || 'Sem observação informada';
             const boxErro = document.getElementById('erroEntradaDetalhe');
 
@@ -484,7 +524,11 @@
             }
             boxErro.style.display = 'none';
 
-            const novoTotal = Number((INSUMO_INFO.qtd_sede + s + INSUMO_INFO.qtd_complexo + c + INSUMO_INFO.qtd_regional + r).toFixed(2));
+            const novoTotal = Number((
+                (PODE_SEDE ? (INSUMO_INFO.qtd_sede + s) : 0) +
+                (PODE_COMPLEXO ? (INSUMO_INFO.qtd_complexo + c) : 0) +
+                (PODE_REGIONAL ? (INSUMO_INFO.qtd_regional + r) : 0)
+            ).toFixed(2));
 
             document.getElementById('detResumoHeader').style.background = '#10b981';
             document.getElementById('detResumoTitulo').innerHTML = '<i class="fas fa-arrow-down"></i> Resumo da Entrada — Confira Antes de Salvar';
@@ -506,17 +550,17 @@
                 <table class="table-custom">
                     <thead>
                         <tr>
-                            <th style="text-align:center;">+ Sede</th>
-                            <th style="text-align:center;">+ Complexo</th>
-                            <th style="text-align:center;">+ Regional</th>
+                            ${PODE_SEDE ? '<th style="text-align:center;">+ Sede</th>' : ''}
+                            ${PODE_COMPLEXO ? '<th style="text-align:center;">+ Complexo</th>' : ''}
+                            ${PODE_REGIONAL ? '<th style="text-align:center;">+ Regional</th>' : ''}
                             <th style="text-align:center;">Novo Total Físico</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr>
-                            <td style="text-align:center; color:#2563eb; font-weight:700;">${s > 0 ? '+' + s : '-'}</td>
-                            <td style="text-align:center; color:#7c3aed; font-weight:700;">${c > 0 ? '+' + c : '-'}</td>
-                            <td style="text-align:center; color:#0f766e; font-weight:700;">${r > 0 ? '+' + r : '-'}</td>
+                            ${PODE_SEDE ? `<td style="text-align:center; color:#2563eb; font-weight:700;">${s > 0 ? '+' + s : '-'}</td>` : ''}
+                            ${PODE_COMPLEXO ? `<td style="text-align:center; color:#7c3aed; font-weight:700;">${c > 0 ? '+' + c : '-'}</td>` : ''}
+                            ${PODE_REGIONAL ? `<td style="text-align:center; color:#0f766e; font-weight:700;">${r > 0 ? '+' + r : '-'}</td>` : ''}
                             <td style="text-align:center; font-weight:800; color:#0f172a;">${novoTotal} ${escaparHtml(INSUMO_INFO.unidade)}</td>
                         </tr>
                     </tbody>
