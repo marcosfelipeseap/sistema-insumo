@@ -24,6 +24,7 @@ const storage = multer.diskStorage({
 const upload = multer({ storage });
 
 router.get('/', insumoSemVinculoController.index);
+router.get('/outros', insumoSemVinculoController.outros);
 router.get('/comprovante/:loteId', insumoSemVinculoController.comprovante);
 router.get('/:id/detalhes', insumoSemVinculoController.detalhes);
 

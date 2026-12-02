@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Outro(s) Almoxarifado(s)</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .card-panel { background: white; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); overflow: hidden; border: 1px solid #e2e8f0; margin-bottom: 28px; }
+        .card-header-custom { background: #334155; color: white; padding: 16px 22px; font-weight: bold; font-size: 1.05rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+
+        .table-responsive { width: 100%; overflow-x: auto; }
+        .table-custom { width: 100%; border-collapse: collapse; }
+        .table-custom th, .table-custom td { padding: 12px 14px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: middle; }
+        .table-custom th { background-color: #f8fafc; color: #475569; font-weight: 700; text-transform: uppercase; font-size: 0.75rem; position: sticky; top: 0; z-index: 5; }
+        .table-custom td { color: #1e293b; font-size: 0.92rem; }
+        .table-custom tbody tr:hover { background-color: #f8fafc; }
+
+        .oficinas-top-bar { background: white; border: 1px solid #e2e8f0; border-radius: 10px; padding: 15px 20px; margin-bottom: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.03); }
+        .oficinas-top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 10px; }
+        .oficinas-chips-container { display: flex; flex-wrap: wrap; gap: 8px; }
+        .oficina-chip-label { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 999px; font-size: 0.86rem; font-weight: 600; color: #334155; cursor: pointer; user-select: none; transition: all 0.2s; }
+        .oficina-chip-label:hover { border-color: #8b5cf6; background: #f5f3ff; }
+        .oficina-chip-label input { display: none; }
+        .oficina-chip-label.active { background: #7c3aed; color: white; border-color: #6d28d9; box-shadow: 0 2px 6px rgba(124, 58, 237, 0.25); }
+        .local-chip-label.active { background: #2563eb; color: white; border-color: #1d4ed8; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25); }
+
+        .oficina-tag-mini { display: inline-block; background: #ede9fe; color: #6d28d9; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: bold; margin-top: 4px; margin-right: 4px; }
+        .local-tag-mini { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; margin-top: 4px; margin-right: 3px; }
+        .local-tag-SEDE { background: #dbeafe; color: #1d4ed8; }
+        .local-tag-COMPLEXO { background: #ede9fe; color: #6d28d9; }
+        .local-tag-REGIONAL { background: #ccfbf1; color: #0f766e; }
+
+        .readonly-banner { background: #f8fafc; border: 1px solid #cbd5e1; color: #334155; padding: 13px 16px; border-radius: 10px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 0.92rem; font-weight: 600; }
+        .search-main { width: 100%; padding: 12px 16px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.98rem; margin-bottom: 18px; outline: none; background: white; box-sizing: border-box; }
+        .search-main:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
+    </style>
+</head>
+<body>
+    <%
+        const listaOutros = Array.isArray(outrosLocais) ? outrosLocais : [];
+        const verSede = listaOutros.includes('SEDE');
+        const verComplexo = listaOutros.includes('COMPLEXO');
+        const verRegional = listaOutros.includes('REGIONAL');
+        const mapaLocalNome = { SEDE: 'Sede', COMPLEXO: 'Complexo', REGIONAL: 'Regional' };
+        const totalColunas = 4 + (verSede ? 1 : 0) + (verComplexo ? 1 : 0) + (verRegional ? 1 : 0);
+    %>
+    <%- include('../partials/sidebar') %>
+
+    <main class="main-content">
+        <div class="page-header" style="margin-bottom: 20px;">
+            <div>
+                <h1>Outro(s) Almoxarifado(s)</h1>
+                <p style="color:#64748b; font-size: 1.02rem; margin-top: 4px;">
+                    Consulta em modo somente visualização dos materiais disponíveis nos demais almoxarifados.
+                </p>
+            </div>
+            <a href="/insumos-sem-vinculo" class="btn" style="background: #2563eb; color: white; padding: 10px 16px; font-weight: bold;">
+                <i class="fas fa-arrow-left"></i> Ir para Seu(s) Almoxarifado(s)
+            </a>
+        </div>
+
+        <% if (listaOutros.length === 0) { %>
+            <div class="readonly-banner" style="background: #eff6ff; border-color: #bfdbfe; color: #1e40af;">
+                <span>
+                    <i class="fas fa-check-circle" style="margin-right: 6px;"></i>
+                    Você já administra todos os almoxarifados (Sede, Complexo e Regional). Todos os seus materiais estão em <strong>Seu(s) Almoxarifado(s)</strong>.
+                </span>
+            </div>
+        <% } else { %>
+            <div class="readonly-banner">
+                <span>
+                    <i class="fas fa-eye" style="color: #475569; margin-right: 6px;"></i>
+                    Modo somente leitura — Exibindo:
+                    <% listaOutros.forEach(loc => { %>
+                        <span class="local-tag-mini local-tag-<%= loc %>" style="font-size: 0.82rem; padding: 3px 10px; margin-left: 4px;"><%= mapaLocalNome[loc] || loc %></span>
+                    <% }) %>
+                </span>
+                <span style="font-size: 0.8rem; color: #64748b;">
+                    <i class="fas fa-lock"></i> Não é permitido realizar movimentações ou edições nesta tela.
+                </span>
+            </div>
+
+            <% if (listaOutros.length > 1) { %>
+                <div class="oficinas-top-bar">
+                    <div class="oficinas-top-header">
+                        <span style="font-weight: bold; color: #0f172a; font-size: 0.95rem;">
+                            <i class="fas fa-warehouse" style="color: #2563eb; margin-right: 6px;"></i> Filtrar por Almoxarifado (Local):
+                        </span>
+                        <button type="button" onclick="limparFiltroLocais()" id="btnLimparLocais" style="display: none; background: #f1f5f9; border: 1px solid #cbd5e1; color: #475569; padding: 4px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: bold; cursor: pointer;">
+                            <i class="fas fa-times"></i> Mostrar Todos
+                        </button>
+                    </div>
+                    <div class="oficinas-chips-container">
+                        <% listaOutros.forEach(loc => { %>
+                            <label class="oficina-chip-label local-chip-label">
+                                <input type="checkbox" class="local-check" value="<%= loc %>" onchange="onLocalFilterChange(this)">
+                                <i class="fas fa-check-circle" style="display: none; font-size: 0.85rem;"></i>
+                                <span>Almoxarifado <%= mapaLocalNome[loc] || loc %></span>
+                            </label>
+                        <% }) %>
+                    </div>
+                </div>
+            <% } %>
+
+            <!-- FILTRO POR OFICINA -->
+            <div class="oficinas-top-bar">
+                <div class="oficinas-top-header">
+                    <span style="font-weight: bold; color: #0f172a; font-size: 0.95rem;">
+                        <i class="fas fa-industry" style="color: #7c3aed; margin-right: 6px;"></i> Filtrar por Oficina / Setor:
+                    </span>
+                    <button type="button" onclick="limparFiltroOficinas()" id="btnLimparOficinas" style="display: none; background: #f1f5f9; border: 1px solid #cbd5e1; color: #475569; padding: 4px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: bold; cursor: pointer;">
+                        <i class="fas fa-times"></i> Mostrar Todos
+                    </button>
+                </div>
+                <div class="oficinas-chips-container">
+                    <label class="oficina-chip-label">
+                        <input type="checkbox" class="oficina-check" value="uso geral" onchange="onOficinaChange(this)">
+                        <i class="fas fa-check-circle" style="display: none; font-size: 0.85rem;"></i>
+                        <span>Uso Geral</span>
+                    </label>
+                    <% (oficinas || []).forEach(of => { %>
+                        <label class="oficina-chip-label">
+                            <input type="checkbox" class="oficina-check" value="<%= of.nome.toLowerCase() %>" onchange="onOficinaChange(this)">
+                            <i class="fas fa-check-circle" style="display: none; font-size: 0.85rem;"></i>
+                            <span><%= of.nome %></span>
+                        </label>
+                    <% }) %>
+                </div>
+            </div>
+
+            <input type="text" id="globalSearch" class="search-main" placeholder="🔍 Pesquisar por descrição do insumo, referência (Ref) ou oficina..." oninput="aplicarFiltros()">
+
+            <div class="card-panel">
+                <div class="card-header-custom">
+                    <span><i class="fas fa-boxes"></i> Saldo Atual — Outro(s) Almoxarifado(s) (Somente Visualização)</span>
+                    <span id="contadorInsumos" style="font-size: 0.85rem; font-weight: normal; color: #cbd5e1;"><%= insumos.length %> itens exibidos</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Insumo</th>
+                                <th>Ref</th>
+                                <th style="text-align: right; color: #059669;">Valor Unit.</th>
+                                <% if (verSede) { %><th style="text-align: center; color: #2563eb;">Sede</th><% } %>
+                                <% if (verComplexo) { %><th style="text-align: center; color: #8b5cf6;">Complexo</th><% } %>
+                                <% if (verRegional) { %><th style="text-align: center; color: #0f766e;">Regional</th><% } %>
+                                <th style="text-align: center; background: #f1f5f9;">Total Físico</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% insumos.forEach(item => {
+                                const locaisItem = Array.isArray(item.locais) ? item.locais : ['COMPLEXO'];
+                                const locaisExibir = locaisItem.filter(l => listaOutros.includes(l));
+                            %>
+                                <tr class="insumo-row"
+                                    data-busca="<%= (item.descricao + ' ' + (item.ref || '') + ' ' + (item.oficina || '')).toLowerCase() %>"
+                                    data-oficina="<%= (item.oficina || 'uso geral').toLowerCase() %>"
+                                    data-locais="<%= locaisExibir.join(',') %>">
+                                    <td>
+                                        <strong style="color: #0f172a; font-size: 0.96rem;"><%= item.descricao %> (<%= item.unidade %>)</strong>
+                                        <div>
+                                            <span class="oficina-tag-mini"><i class="fas fa-industry"></i> <%= item.oficina || 'Uso Geral' %></span>
+                                            <% locaisExibir.forEach(loc => { %>
+                                                <span class="local-tag-mini local-tag-<%= loc %>"><i class="fas fa-map-marker-alt"></i> <%= mapaLocalNome[loc] || loc %></span>
+                                            <% }) %>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span style="background: #e2e8f0; padding: 3px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: 600;">
+                                            <%= item.ref || 'S/REF' %>
+                                        </span>
+                                    </td>
+                                    <td style="text-align: right;">
+                                        <strong style="color: #047857; font-size: 0.94rem;">
+                                            <%= Number(item.valor_unitario || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
+                                        </strong>
+                                    </td>
+                                    <% if (verSede) { %>
+                                        <td style="text-align: center; color: #2563eb; font-weight: 700;">
+                                            <%= locaisItem.includes('SEDE') ? item.qtd_sede : '-' %>
+                                        </td>
+                                    <% } %>
+                                    <% if (verComplexo) { %>
+                                        <td style="text-align: center; color: #8b5cf6; font-weight: 700;">
+                                            <%= locaisItem.includes('COMPLEXO') ? item.qtd_complexo : '-' %>
+                                        </td>
+                                    <% } %>
+                                    <% if (verRegional) { %>
+                                        <td style="text-align: center; color: #0f766e; font-weight: 700;">
+                                            <%= locaisItem.includes('REGIONAL') ? item.qtd_regional : '-' %>
+                                        </td>
+                                    <% } %>
+                                    <td style="text-align: center; font-size: 1.05rem; font-weight: 800; background: #f8fafc; color: #0f172a;">
+                                        <%= item.total_visivel %>
+                                    </td>
+                                </tr>
+                            <% }) %>
+                            <tr id="linhaSemResultados" style="<%= insumos.length === 0 ? '' : 'display: none;' %>">
+                                <td colspan="<%= totalColunas %>" style="text-align: center; color: #64748b; padding: 35px;">
+                                    Nenhum insumo encontrado nos outros almoxarifados.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        <% } %>
+    </main>
+
+    <script>
+        function onLocalFilterChange(checkbox) {
+            const label = checkbox.closest('.oficina-chip-label');
+            const icon = label.querySelector('i');
+            if (checkbox.checked) {
+                label.classList.add('active');
+                if (icon) icon.style.display = 'inline-block';
+            } else {
+                label.classList.remove('active');
+                if (icon) icon.style.display = 'none';
+            }
+            aplicarFiltros();
+        }
+
+        function limparFiltroLocais() {
+            document.querySelectorAll('.local-check').forEach(cb => {
+                cb.checked = false;
+                const label = cb.closest('.oficina-chip-label');
+                const icon = label.querySelector('i');
+                label.classList.remove('active');
+                if (icon) icon.style.display = 'none';
+            });
+            aplicarFiltros();
+        }
+
+        function onOficinaChange(checkbox) {
+            const label = checkbox.closest('.oficina-chip-label');
+            const icon = label.querySelector('i');
+            if (checkbox.checked) {
+                label.classList.add('active');
+                if (icon) icon.style.display = 'inline-block';
+            } else {
+                label.classList.remove('active');
+                if (icon) icon.style.display = 'none';
+            }
+            aplicarFiltros();
+        }
+
+        function limparFiltroOficinas() {
+            document.querySelectorAll('.oficina-check').forEach(cb => {
+                cb.checked = false;
+                const label = cb.closest('.oficina-chip-label');
+                const icon = label.querySelector('i');
+                label.classList.remove('active');
+                if (icon) icon.style.display = 'none';
+            });
+            aplicarFiltros();
+        }
+
+        function aplicarFiltros() {
+            const termo = document.getElementById('globalSearch').value.toLowerCase().trim();
+            const oficinasSelecionadas = Array.from(document.querySelectorAll('.oficina-check:checked')).map(c => c.value);
+            const locaisSelecionados = Array.from(document.querySelectorAll('.local-check:checked')).map(c => c.value);
+
+            const btnLimparOf = document.getElementById('btnLimparOficinas');
+            if (btnLimparOf) btnLimparOf.style.display = oficinasSelecionadas.length > 0 ? 'inline-block' : 'none';
+
+            const btnLimparLoc = document.getElementById('btnLimparLocais');
+            if (btnLimparLoc) btnLimparLoc.style.display = locaisSelecionados.length > 0 ? 'inline-block' : 'none';
+
+            let visiveis = 0;
+            document.querySelectorAll('.insumo-row').forEach(row => {
+                const busca = row.getAttribute('data-busca') || '';
+                const oficina = row.getAttribute('data-oficina') || '';
+                const locaisRow = (row.getAttribute('data-locais') || '').split(',').filter(Boolean);
+
+                const bateTexto = !termo || busca.includes(termo);
+                const bateOficina = oficinasSelecionadas.length === 0 || oficinasSelecionadas.includes(oficina);
+                const bateLocal = locaisSelecionados.length === 0 || locaisSelecionados.some(loc => locaisRow.includes(loc));
+
+                if (bateTexto && bateOficina && bateLocal) {
+                    row.style.display = '';
+                    visiveis++;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+
+            const contador = document.getElementById('contadorInsumos');
+            if (contador) contador.textContent = `${visiveis} itens exibidos`;
+
+            const linhaVazia = document.getElementById('linhaSemResultados');
+            if (linhaVazia) linhaVazia.style.display = visiveis === 0 ? 'table-row' : 'none';
+        }
+    </script>
+</body>
+</html>

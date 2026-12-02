@@ -1,6 +1,8 @@
 // controllers/insumoSemVinculoController.js
 const InsumoSemVinculoService = require('../services/insumoSemVinculoService');
 
+const TODOS_LOCAIS = ['SEDE', 'COMPLEXO', 'REGIONAL'];
+
 const insumoSemVinculoController = {
     index: async (req, res) => {
         try {
@@ -36,6 +38,36 @@ const insumoSemVinculoController = {
         }
     },
 
+    outros: async (req, res) => {
+        try {
+            const user = res.locals.user;
+            const isMonitor = user && user.cargo === 'Monitor';
+
+            if (!isMonitor) {
+                return res.redirect('/insumos-sem-vinculo');
+            }
+
+            const locaisPermitidos = await InsumoSemVinculoService.obterLocaisAcessoUsuario(user);
+            const outrosLocais = TODOS_LOCAIS.filter(loc => !locaisPermitidos.includes(loc));
+
+            const [insumos, oficinas] = await Promise.all([
+                InsumoSemVinculoService.listarTodos(outrosLocais),
+                InsumoSemVinculoService.listarOficinas()
+            ]);
+
+            res.render('insumos-sem-vinculo/outros', {
+                insumos,
+                oficinas,
+                outrosLocais,
+                locaisPermitidos,
+                user
+            });
+        } catch (error) {
+            console.error('Erro ao carregar Outro(s) Almoxarifado(s):', error);
+            res.status(500).send('Erro ao carregar a página de Outro(s) Almoxarifado(s).');
+        }
+    },
+
     detalhes: async (req, res) => {
         try {
             const user = res.locals.user;
@@ -63,7 +95,7 @@ const insumoSemVinculoController = {
             });
         } catch (error) {
             if (error.message === 'ACESSO_NEGADO_LOCAL') {
-                req.session.erro = 'Você não tem permissão para visualizar insumos de outro almoxarifado.';
+                req.session.erro = 'Você não tem permissão para visualizar detalhes ou realizar ações em insumos de outro almoxarifado.';
                 return res.redirect('/insumos-sem-vinculo');
             }
             console.error('Erro ao carregar detalhes do insumo:', error);
@@ -82,7 +114,7 @@ const insumoSemVinculoController = {
                 : null;
 
             await InsumoSemVinculoService.criarInsumo(req.body, usuario, isAdmin, filtroLocais);
-            req.session.sucesso = 'Insumo cadastrado com sucesso no Almoxarifado Atualizado!';
+            req.session.sucesso = 'Insumo cadastrado com sucesso!';
             res.redirect('/insumos-sem-vinculo');
         } catch (error) {
             console.error('Erro ao criar insumo:', error);
