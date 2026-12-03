@@ -7,48 +7,85 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         .card-financeiro { padding: 25px; border-radius: 12px; color: white; display: flex; flex-direction: column; justify-content: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        .card-financeiro h3 { font-size: 1.1rem; opacity: 0.9; margin-bottom: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
-        .card-financeiro h2 { font-size: 2.2rem; font-weight: 700; }
+        .card-financeiro h3 { font-size: 1.02rem; opacity: 0.92; margin-bottom: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .card-financeiro h2 { font-size: 2.1rem; font-weight: 700; margin: 0; }
+        .card-financeiro small { opacity: 0.88; margin-top: 8px; font-size: 0.8rem; }
         
         .bg-estoque { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
         .bg-solicitado { background: linear-gradient(135deg, #f59e0b, #d97706); }
         .bg-enviado { background: linear-gradient(135deg, #10b981, #059669); }
 
-        /* Barra de Oficinas no Topo */
-        .oficinas-top-bar { background: white; border: 1px solid #e2e8f0; border-radius: 10px; padding: 15px 20px; margin-bottom: 25px; box-shadow: 0 2px 4px rgba(0,0,0,0.03); }
+        .locais-resumo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 18px; }
+        .local-mini-card { background: white; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: all 0.2s; }
+        .local-mini-card:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.06); }
+        .local-mini-card.active { border-width: 2px; box-shadow: 0 4px 10px rgba(37, 99, 235, 0.16); background: #f8fafc; }
+
+        .oficinas-top-bar { background: white; border: 1px solid #e2e8f0; border-radius: 10px; padding: 15px 20px; margin-bottom: 18px; box-shadow: 0 2px 4px rgba(0,0,0,0.03); }
         .oficinas-top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; }
         .oficinas-chips-container { display: flex; flex-wrap: wrap; gap: 8px; }
-        .oficina-chip-label { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 999px; font-size: 0.88rem; font-weight: 600; color: #334155; cursor: pointer; user-select: none; transition: all 0.2s; }
-        .oficina-chip-label:hover { border-color: #3b82f6; background: #eff6ff; }
-        .oficina-chip-label input { display: none; }
-        .oficina-chip-label.active { background: #3b82f6; color: white; border-color: #2563eb; box-shadow: 0 2px 6px rgba(59, 130, 246, 0.25); }
+        .oficina-chip-btn { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 999px; font-size: 0.86rem; font-weight: 600; color: #334155; cursor: pointer; user-select: none; transition: all 0.15s; }
+        .oficina-chip-btn:hover { border-color: #3b82f6; background: #eff6ff; }
+        .oficina-chip-btn.active { background: #3b82f6; color: white; border-color: #2563eb; box-shadow: 0 2px 6px rgba(59, 130, 246, 0.25); }
+        .oficina-chip-btn.active-roxo { background: #7c3aed; color: white; border-color: #6d28d9; box-shadow: 0 2px 6px rgba(124, 58, 237, 0.25); }
 
-        .card-panel { background: white; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; margin-top: 30px; display: flex; flex-direction: column; overflow: hidden; }
-        
-        .card-header-custom { background: #1e293b; color: white; padding: 18px 24px; font-weight: bold; font-size: 1.1rem; display: flex; align-items: center; justify-content: space-between; }
+        .card-panel { background: white; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; margin-top: 28px; display: flex; flex-direction: column; overflow: hidden; }
+        .card-header-custom { background: #1e293b; color: white; padding: 18px 24px; font-weight: bold; font-size: 1.08rem; display: flex; align-items: center; justify-content: space-between; }
         .section-title-accordion { cursor: pointer; transition: filter 0.2s; }
         .section-title-accordion:hover { filter: brightness(1.1); }
         
         .search-container { padding: 15px 20px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; position: relative; }
-        .search-input { width: 100%; padding: 10px 10px 10px 35px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; font-size: 0.95rem; }
+        .search-input { width: 100%; padding: 10px 10px 10px 35px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; font-size: 0.95rem; box-sizing: border-box; }
         .search-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
         .search-icon { position: absolute; left: 32px; top: 26px; color: #94a3b8; }
 
         .table-responsive { width: 100%; max-height: 50vh; overflow-y: auto; }
         .table-custom { width: 100%; border-collapse: collapse; }
-        .table-custom th, .table-custom td { padding: 14px 20px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: middle; }
-        .table-custom th { background-color: #f1f5f9; color: #475569; font-weight: bold; font-size: 0.85rem; text-transform: uppercase; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 0 0 #cbd5e1; }
+        .table-custom th, .table-custom td { padding: 13px 18px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: middle; }
+        .table-custom th { background-color: #f1f5f9; color: #475569; font-weight: bold; font-size: 0.8rem; text-transform: uppercase; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 0 0 #cbd5e1; }
         .table-custom tbody tr:hover { background-color: #f8fafc; }
+
+        .tag-oficina { display: inline-block; background: #ede9fe; color: #6d28d9; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; margin-top: 3px; }
     </style>
 </head>
 <body>
     <%- include('../partials/sidebar') %>
     
     <main class="main-content">
-        <div class="page-header" style="margin-bottom: 25px;">
+        <div class="page-header" style="margin-bottom: 22px;">
             <div>
                 <h1>Balanço Geral Financeiro</h1>
-                <p style="color: #64748b; font-size: 1.1rem; margin-top: 5px;">Visão consolidada dos custos de insumos na UGTR.</p>
+                <p style="color: #64748b; font-size: 1.05rem; margin-top: 5px;">
+                    Visão consolidada dos custos e capital do <strong>Almoxarifado Atualizado</strong> na UGTR.
+                </p>
+            </div>
+            <button type="button" id="btnLimparTudo" onclick="limparTodosFiltros()" class="btn" style="display: none; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; font-weight: bold;">
+                <i class="fas fa-times"></i> Limpar Todos os Filtros
+            </button>
+        </div>
+
+        <!-- FILTRO POR ALMOXARIFADO (LOCAL) -->
+        <div class="oficinas-top-bar">
+            <div class="oficinas-top-header">
+                <span style="font-weight: bold; color: #0f172a; font-size: 0.95rem;">
+                    <i class="fas fa-warehouse" style="color: #2563eb; margin-right: 6px;"></i> Filtrar por Almoxarifado (Local):
+                </span>
+                <button type="button" id="btnLimparLocal" onclick="selecionarLocal('')" style="display: none; background: #f1f5f9; border: 1px solid #cbd5e1; color: #475569; padding: 4px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: bold; cursor: pointer;">
+                    <i class="fas fa-times"></i> Mostrar Todos os Locais
+                </button>
+            </div>
+            <div class="oficinas-chips-container">
+                <button type="button" class="oficina-chip-btn chip-local" data-local="SEDE" onclick="selecionarLocal('SEDE')">
+                    <i class="fas fa-check-circle" style="display: none;"></i>
+                    <span>Almoxarifado Sede</span>
+                </button>
+                <button type="button" class="oficina-chip-btn chip-local" data-local="COMPLEXO" onclick="selecionarLocal('COMPLEXO')">
+                    <i class="fas fa-check-circle" style="display: none;"></i>
+                    <span>Almoxarifado Complexo</span>
+                </button>
+                <button type="button" class="oficina-chip-btn chip-local" data-local="REGIONAL" onclick="selecionarLocal('REGIONAL')">
+                    <i class="fas fa-check-circle" style="display: none;"></i>
+                    <span>Almoxarifado Regional</span>
+                </button>
             </div>
         </div>
 
@@ -56,22 +93,22 @@
         <div class="oficinas-top-bar">
             <div class="oficinas-top-header">
                 <span style="font-weight: bold; color: #0f172a; font-size: 0.95rem;">
-                    <i class="fas fa-industry" style="color: #3b82f6; margin-right: 6px;"></i> Filtrar Balanço por Oficina:
+                    <i class="fas fa-industry" style="color: #7c3aed; margin-right: 6px;"></i> Filtrar Balanço por Oficina / Setor:
                 </span>
-                <% if (dados.oficinaFiltroId) { %>
-                    <a href="/balanco" style="background: #f1f5f9; border: 1px solid #cbd5e1; color: #475569; padding: 4px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: bold; text-decoration: none;">
-                        <i class="fas fa-times"></i> Mostrar Todas as Oficinas
-                    </a>
-                <% } %>
+                <button type="button" id="btnLimparOficina" onclick="selecionarOficina('')" style="display: none; background: #f1f5f9; border: 1px solid #cbd5e1; color: #475569; padding: 4px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: bold; cursor: pointer;">
+                    <i class="fas fa-times"></i> Mostrar Todas as Oficinas
+                </button>
             </div>
             <div class="oficinas-chips-container">
-                <% (dados.oficinas || []).forEach(of => { 
-                    const isAtivo = String(dados.oficinaFiltroId) === String(of.id);
-                %>
-                    <a href="/balanco?oficina=<%= of.id %>" class="oficina-chip-label <%= isAtivo ? 'active' : '' %>" style="text-decoration: none;">
-                        <% if (isAtivo) { %><i class="fas fa-check-circle" style="font-size: 0.85rem;"></i><% } %>
+                <button type="button" class="oficina-chip-btn chip-oficina" data-oficina="uso geral" onclick="selecionarOficina('uso geral')">
+                    <i class="fas fa-check-circle" style="display: none;"></i>
+                    <span>Uso Geral</span>
+                </button>
+                <% (dados.oficinas || []).forEach(of => { %>
+                    <button type="button" class="oficina-chip-btn chip-oficina" data-oficina="<%= of.nome_norm %>" onclick="selecionarOficina('<%= of.nome_norm %>')">
+                        <i class="fas fa-check-circle" style="display: none;"></i>
                         <span><%= of.nome %></span>
-                    </a>
+                    </button>
                 <% }) %>
             </div>
         </div>
@@ -79,18 +116,48 @@
         <!-- Indicadores Globais -->
         <div class="grid-cards">
             <div class="card-financeiro bg-estoque">
-                <h3><i class="fas fa-boxes"></i> Capital em Estoque</h3>
-                <h2><%= Number(dados.valorTotalEstoque).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %></h2>
+                <h3><i class="fas fa-boxes"></i> <span id="lblCardEstoque">Capital em Estoque</span></h3>
+                <h2 id="valTotalEstoque">R$ 0,00</h2>
+                <small id="subCardEstoque">0 item(ns) com saldo positivo</small>
             </div>
             
             <div class="card-financeiro bg-solicitado">
                 <h3><i class="fas fa-clipboard-list"></i> Solicitado (Demanda)</h3>
-                <h2><%= Number(dados.valorTotalSolicitado).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %></h2>
+                <h2 id="valTotalSolicitado">R$ 0,00</h2>
+                <small id="subCardSolicitado">Soma das composições aprovadas</small>
             </div>
 
             <div class="card-financeiro bg-enviado">
-                <h3><i class="fas fa-truck-loading"></i> Enviado (Consumido)</h3>
-                <h2><%= Number(dados.valorTotalEnviado).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %></h2>
+                <h3><i class="fas fa-truck-loading"></i> <span id="lblCardEnviado">Enviado / Saídas</span></h3>
+                <h2 id="valTotalEnviado">R$ 0,00</h2>
+                <small>Baseado nas saídas do Almoxarifado Atualizado</small>
+            </div>
+        </div>
+
+        <!-- Capital por Almoxarifado -->
+        <div class="locais-resumo-grid">
+            <div class="local-mini-card card-local-mini" data-local="SEDE" onclick="selecionarLocal('SEDE')" style="border-color: #93c5fd;">
+                <div>
+                    <div style="font-size: 0.75rem; font-weight: 700; color: #1d4ed8; text-transform: uppercase;">Almoxarifado Sede</div>
+                    <div id="valEstoqueSede" style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin-top: 3px;">R$ 0,00</div>
+                </div>
+                <i class="fas fa-building" style="font-size: 1.5rem; color: #93c5fd;"></i>
+            </div>
+
+            <div class="local-mini-card card-local-mini" data-local="COMPLEXO" onclick="selecionarLocal('COMPLEXO')" style="border-color: #c4b5fd;">
+                <div>
+                    <div style="font-size: 0.75rem; font-weight: 700; color: #6d28d9; text-transform: uppercase;">Almoxarifado Complexo</div>
+                    <div id="valEstoqueComplexo" style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin-top: 3px;">R$ 0,00</div>
+                </div>
+                <i class="fas fa-warehouse" style="font-size: 1.5rem; color: #c4b5fd;"></i>
+            </div>
+
+            <div class="local-mini-card card-local-mini" data-local="REGIONAL" onclick="selecionarLocal('REGIONAL')" style="border-color: #5eead4;">
+                <div>
+                    <div style="font-size: 0.75rem; font-weight: 700; color: #0f766e; text-transform: uppercase;">Almoxarifado Regional</div>
+                    <div id="valEstoqueRegional" style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin-top: 3px;">R$ 0,00</div>
+                </div>
+                <i class="fas fa-map-marked-alt" style="font-size: 1.5rem; color: #5eead4;"></i>
             </div>
         </div>
 
@@ -98,7 +165,7 @@
         <div class="card-panel">
             <div class="card-header-custom section-title-accordion" style="background: #0284c7;" onclick="toggleSanfona('containerEstoque', 'iconeEstoque')">
                 <div style="display: flex; align-items: center; gap: 10px;">
-                    <i class="fas fa-search-dollar"></i> <span>Detalhamento do Capital em Estoque</span>
+                    <i class="fas fa-search-dollar"></i> <span>Detalhamento do Capital em Estoque (Almoxarifado Atualizado)</span>
                 </div>
                 <i id="iconeEstoque" class="fas fa-chevron-up"></i>
             </div>
@@ -106,40 +173,23 @@
             <div id="containerEstoque">
                 <div class="search-container">
                     <i class="fas fa-search search-icon"></i>
-                    <input type="text" id="pesquisaEstoque" class="search-input" onkeyup="filtrarTabela('pesquisaEstoque', 'tabelaEstoque')" placeholder="Pesquisar insumo armazenado...">
+                    <input type="text" id="pesquisaEstoque" class="search-input" oninput="agendarRenderEstoque()" placeholder="Pesquisar insumo, referência ou oficina...">
                 </div>
 
                 <div class="table-responsive">
                     <table class="table-custom" id="tabelaEstoque">
                         <thead>
                             <tr>
-                                <th style="width: 40%;">Insumo</th>
-                                <th style="text-align: center; width: 15%;">Quantidade</th>
-                                <th style="text-align: right; width: 20%;">Custo Unitário</th>
-                                <th style="text-align: right; width: 25%;">Valor Total em Estoque</th>
+                                <th style="width: 34%;">Insumo</th>
+                                <th style="text-align: center; width: 10%;">Sede</th>
+                                <th style="text-align: center; width: 10%;">Complexo</th>
+                                <th style="text-align: center; width: 10%;">Regional</th>
+                                <th style="text-align: center; width: 11%;">Qtd. Total</th>
+                                <th style="text-align: right; width: 12%;">Valor Unit.</th>
+                                <th style="text-align: right; width: 13%;">Valor Total</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            <% dados.estoqueDetalhado.forEach(item => { %>
-                                <tr data-busca="<%= item.nome.toLowerCase() %>">
-                                    <td>
-                                        <strong style="color: #0f172a;"><%= item.nome %></strong>
-                                    </td>
-                                    <td style="text-align: center; font-weight: bold; color: #475569;">
-                                        <%= item.qtd %> <span style="font-size: 0.8rem; font-weight: normal;"><%= item.unidade %></span>
-                                    </td>
-                                    <td style="text-align: right; color: #64748b;">
-                                        <%= Number(item.valor_unitario).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
-                                    </td>
-                                    <td style="text-align: right; color: #0284c7; font-weight: bold; font-size: 1.05rem;">
-                                        <%= Number(item.valor_total).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
-                                    </td>
-                                </tr>
-                            <% }) %>
-                            <% if (dados.estoqueDetalhado.length === 0) { %>
-                                <tr><td colspan="4" style="text-align: center; color: #64748b; padding: 25px;">Nenhum insumo encontrado para esta oficina.</td></tr>
-                            <% } %>
-                        </tbody>
+                        <tbody id="tbodyEstoque"></tbody>
                     </table>
                 </div>
             </div>
@@ -149,7 +199,7 @@
         <div class="card-panel">
             <div class="card-header-custom section-title-accordion" onclick="toggleSanfona('containerProcesso', 'iconeProcesso')">
                 <div style="display: flex; align-items: center; gap: 10px;">
-                    <i class="fas fa-chart-bar"></i> <span>Custo Detalhado por Processo (Demandas)</span>
+                    <i class="fas fa-chart-bar"></i> <span>Custo Detalhado por Processo (Demandas vs Saídas)</span>
                 </div>
                 <i id="iconeProcesso" class="fas fa-chevron-up"></i>
             </div>
@@ -157,7 +207,7 @@
             <div id="containerProcesso">
                 <div class="search-container">
                     <i class="fas fa-search search-icon"></i>
-                    <input type="text" id="pesquisaProcesso" class="search-input" onkeyup="filtrarTabela('pesquisaProcesso', 'tabelaProcesso')" placeholder="Pesquisar processo pelo nome ou número...">
+                    <input type="text" id="pesquisaProcesso" class="search-input" oninput="agendarRenderProcessos()" placeholder="Pesquisar processo pelo nome ou número...">
                 </div>
 
                 <div class="table-responsive">
@@ -171,59 +221,270 @@
                                 <th style="text-align: right; width: 18%;">Saldo (A Enviar)</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            <% dados.balancoProcessos.forEach(p => { %>
-                                <tr data-busca="<%= p.nome.toLowerCase() %> <%= p.numero %>">
-                                    <td>
-                                        <strong style="color: #0f172a; font-size: 1.05rem;"><%= p.nome %></strong><br>
-                                        <span style="color: #64748b; font-size: 0.85rem; font-weight: bold;">#<%= p.numero %></span>
-                                    </td>
-                                    <td style="text-align: center;">
-                                        <span class="badge" style="background:#f1f5f9; color:#334155;"><%= p.status %></span>
-                                    </td>
-                                    <td style="text-align: right; color: #f59e0b; font-weight: bold;">
-                                        <%= Number(p.valor_solicitado).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
-                                    </td>
-                                    <td style="text-align: right; color: #10b981; font-weight: bold;">
-                                        <%= Number(p.valor_enviado).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
-                                    </td>
-                                    <td style="text-align: right; color: #475569; font-weight: bold;">
-                                        <%= Number(p.saldo_a_enviar).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
-                                    </td>
-                                </tr>
-                            <% }) %>
-                            <% if (dados.balancoProcessos.length === 0) { %>
-                                <tr><td colspan="5" style="text-align: center; color: #64748b; padding: 25px;">Nenhum processo encontrado para esta oficina.</td></tr>
-                            <% } %>
-                        </tbody>
+                        <tbody id="tbodyProcesso"></tbody>
                     </table>
                 </div>
             </div>
         </div>
     </main>
 
-    <!-- SCRIPTS -->
     <script>
-        function filtrarTabela(inputId, tabelaId) {
-            const input = document.getElementById(inputId).value.toLowerCase();
-            const linhas = document.querySelectorAll(`#${tabelaId} tbody tr`);
+        const DADOS_BALANCO = <%- JSON.stringify({
+            estoqueBase: dados.estoqueBase || [],
+            saidasResumo: dados.saidasResumo || [],
+            processosBase: dados.processosBase || [],
+            oficinaInicialNorm: dados.oficinaInicialNorm || '',
+            localInicial: dados.localInicial || ''
+        }) %>;
 
-            linhas.forEach(linha => {
-                const textoBusca = linha.getAttribute('data-busca');
-                if (textoBusca) {
-                    if (textoBusca.includes(input)) {
-                        linha.style.display = ""; 
-                    } else {
-                        linha.style.display = "none"; 
-                    }
-                }
+        const fmtBRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+        let filtroLocal = DADOS_BALANCO.localInicial || '';
+        let filtroOficina = DADOS_BALANCO.oficinaInicialNorm || '';
+        let listaEstoqueAtual = [];
+        let listaProcessosAtual = [];
+        let timerEstoque = null;
+        let timerProcessos = null;
+
+        function esc(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function selecionarLocal(local) {
+            filtroLocal = (filtroLocal === local) ? '' : local;
+            recalcularTudo();
+        }
+
+        function selecionarOficina(oficinaNorm) {
+            filtroOficina = (filtroOficina === oficinaNorm) ? '' : oficinaNorm;
+            recalcularTudo();
+        }
+
+        function limparTodosFiltros() {
+            filtroLocal = '';
+            filtroOficina = '';
+            document.getElementById('pesquisaEstoque').value = '';
+            document.getElementById('pesquisaProcesso').value = '';
+            recalcularTudo();
+        }
+
+        function atualizarChipsVisuais() {
+            document.querySelectorAll('.chip-local').forEach(btn => {
+                const ativo = btn.getAttribute('data-local') === filtroLocal;
+                btn.classList.toggle('active', ativo);
+                const icon = btn.querySelector('i');
+                if (icon) icon.style.display = ativo ? 'inline-block' : 'none';
             });
+
+            document.querySelectorAll('.card-local-mini').forEach(card => {
+                card.classList.toggle('active', card.getAttribute('data-local') === filtroLocal);
+            });
+
+            document.querySelectorAll('.chip-oficina').forEach(btn => {
+                const ativo = btn.getAttribute('data-oficina') === filtroOficina;
+                btn.classList.toggle('active-roxo', ativo);
+                const icon = btn.querySelector('i');
+                if (icon) icon.style.display = ativo ? 'inline-block' : 'none';
+            });
+
+            document.getElementById('btnLimparLocal').style.display = filtroLocal ? 'inline-block' : 'none';
+            document.getElementById('btnLimparOficina').style.display = filtroOficina ? 'inline-block' : 'none';
+            document.getElementById('btnLimparTudo').style.display = (filtroLocal || filtroOficina) ? 'inline-block' : 'none';
+        }
+
+        function recalcularTudo() {
+            atualizarChipsVisuais();
+
+            // 1. Recalcula Estoque
+            let totalEstoque = 0;
+            let totalSede = 0;
+            let totalComp = 0;
+            let totalReg = 0;
+            const estoqueFiltrado = [];
+
+            for (const item of DADOS_BALANCO.estoqueBase) {
+                if (filtroOficina && item.oficina_norm !== filtroOficina) continue;
+
+                totalSede += item.qtd_sede * item.valor_unitario;
+                totalComp += item.qtd_complexo * item.valor_unitario;
+                totalReg += item.qtd_regional * item.valor_unitario;
+
+                let qtd = item.qtd_sede + item.qtd_complexo + item.qtd_regional;
+                if (filtroLocal === 'SEDE') qtd = item.qtd_sede;
+                else if (filtroLocal === 'COMPLEXO') qtd = item.qtd_complexo;
+                else if (filtroLocal === 'REGIONAL') qtd = item.qtd_regional;
+
+                const valTotal = qtd * item.valor_unitario;
+                totalEstoque += valTotal;
+
+                if (qtd > 0) {
+                    estoqueFiltrado.push({
+                        ...item,
+                        qtd,
+                        valor_total: valTotal,
+                        busca: (item.nome + ' ' + item.ref + ' ' + item.oficina).toLowerCase()
+                    });
+                }
+            }
+
+            estoqueFiltrado.sort((a, b) => b.valor_total - a.valor_total);
+            listaEstoqueAtual = estoqueFiltrado;
+
+            // 2. Recalcula Saídas
+            let totalEnviado = 0;
+            let valorOutros = 0;
+            const mapEnviadoProc = {};
+
+            for (const s of DADOS_BALANCO.saidasResumo) {
+                if (filtroLocal && s.local !== filtroLocal) continue;
+                if (filtroOficina && s.oficina_norm !== filtroOficina) continue;
+
+                totalEnviado += s.valor;
+                if (s.processo_id) {
+                    mapEnviadoProc[s.processo_id] = (mapEnviadoProc[s.processo_id] || 0) + s.valor;
+                } else {
+                    valorOutros += s.valor;
+                }
+            }
+
+            // 3. Recalcula Processos
+            let totalSolicitado = 0;
+            const processosFiltrados = [];
+
+            if (filtroOficina !== 'uso geral') {
+                for (const proc of DADOS_BALANCO.processosBase) {
+                    if (filtroOficina && !proc.oficinas_norm.includes(filtroOficina)) continue;
+
+                    const enviadoProc = mapEnviadoProc[proc.id] || 0;
+                    totalSolicitado += proc.valor_solicitado;
+
+                    processosFiltrados.push({
+                        ...proc,
+                        valor_enviado: enviadoProc,
+                        saldo_a_enviar: proc.valor_solicitado - enviadoProc,
+                        busca: (proc.nome + ' ' + proc.numero).toLowerCase()
+                    });
+                }
+            }
+
+            processosFiltrados.sort((a, b) => b.valor_solicitado - a.valor_solicitado);
+
+            if (valorOutros > 0) {
+                processosFiltrados.push({
+                    id: null,
+                    numero: 'AVULSO',
+                    nome: 'Outros / Saídas Sem Vínculo de Processo',
+                    status: 'Avulso',
+                    valor_solicitado: 0,
+                    valor_enviado: valorOutros,
+                    saldo_a_enviar: 0,
+                    busca: 'outros avulso sem vinculo processo'
+                });
+            }
+
+            listaProcessosAtual = processosFiltrados;
+
+            // 4. Atualiza Cards
+            document.getElementById('lblCardEstoque').textContent = 'Capital em Estoque' + (filtroLocal ? ' (' + filtroLocal + ')' : '');
+            document.getElementById('valTotalEstoque').textContent = fmtBRL.format(totalEstoque);
+            document.getElementById('subCardEstoque').textContent = `${estoqueFiltrado.length} item(ns) com saldo positivo`;
+
+            document.getElementById('valTotalSolicitado').textContent = fmtBRL.format(totalSolicitado);
+            document.getElementById('subCardSolicitado').textContent = filtroLocal ? 'Demanda global dos processos' : 'Soma das composições aprovadas';
+
+            document.getElementById('lblCardEnviado').textContent = 'Enviado / Saídas' + (filtroLocal ? ' (' + filtroLocal + ')' : '');
+            document.getElementById('valTotalEnviado').textContent = fmtBRL.format(totalEnviado);
+
+            document.getElementById('valEstoqueSede').textContent = fmtBRL.format(totalSede);
+            document.getElementById('valEstoqueComplexo').textContent = fmtBRL.format(totalComp);
+            document.getElementById('valEstoqueRegional').textContent = fmtBRL.format(totalReg);
+
+            renderTabelaEstoque();
+            renderTabelaProcessos();
+        }
+
+        function agendarRenderEstoque() {
+            clearTimeout(timerEstoque);
+            timerEstoque = setTimeout(renderTabelaEstoque, 150);
+        }
+
+        function agendarRenderProcessos() {
+            clearTimeout(timerProcessos);
+            timerProcessos = setTimeout(renderTabelaProcessos, 150);
+        }
+
+        function renderTabelaEstoque() {
+            const termo = document.getElementById('pesquisaEstoque').value.toLowerCase().trim();
+            const filtrados = termo
+                ? listaEstoqueAtual.filter(i => i.busca.includes(termo))
+                : listaEstoqueAtual;
+
+            const tbody = document.getElementById('tbodyEstoque');
+            if (filtrados.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #64748b; padding: 25px;">Nenhum insumo com saldo encontrado para os filtros aplicados.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtrados.map(item => `
+                <tr>
+                    <td>
+                        <a href="/insumos-sem-vinculo/${item.insumo_id}/detalhes" style="color: #0f172a; font-weight: 700; text-decoration: none;">
+                            ${esc(item.nome)}
+                        </a>
+                        <div>
+                            <span class="tag-oficina">${esc(item.oficina)}</span>
+                            <span style="font-size: 0.74rem; color: #64748b; margin-left: 4px;">Ref: ${esc(item.ref)}</span>
+                        </div>
+                    </td>
+                    <td style="text-align: center; color: #2563eb; font-weight: 700;">${item.qtd_sede}</td>
+                    <td style="text-align: center; color: #7c3aed; font-weight: 700;">${item.qtd_complexo}</td>
+                    <td style="text-align: center; color: #0f766e; font-weight: 700;">${item.qtd_regional}</td>
+                    <td style="text-align: center; font-weight: bold; color: #0f172a;">
+                        ${item.qtd} <span style="font-size: 0.78rem; font-weight: normal;">${esc(item.unidade)}</span>
+                    </td>
+                    <td style="text-align: right; color: #64748b;">${fmtBRL.format(item.valor_unitario)}</td>
+                    <td style="text-align: right; color: #0284c7; font-weight: bold; font-size: 1.02rem;">${fmtBRL.format(item.valor_total)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderTabelaProcessos() {
+            const termo = document.getElementById('pesquisaProcesso').value.toLowerCase().trim();
+            const filtrados = termo
+                ? listaProcessosAtual.filter(p => p.busca.includes(termo))
+                : listaProcessosAtual;
+
+            const tbody = document.getElementById('tbodyProcesso');
+            if (filtrados.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #64748b; padding: 25px;">Nenhum processo encontrado para esta oficina.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtrados.map(p => `
+                <tr>
+                    <td>
+                        <strong style="color: #0f172a; font-size: 1.02rem;">${esc(p.nome)}</strong><br>
+                        <span style="color: #64748b; font-size: 0.84rem; font-weight: bold;">#${esc(p.numero)}</span>
+                    </td>
+                    <td style="text-align: center;">
+                        <span class="badge" style="background:${p.status === 'Avulso' ? '#fef3c7' : '#f1f5f9'}; color:${p.status === 'Avulso' ? '#92400e' : '#334155'};">${esc(p.status)}</span>
+                    </td>
+                    <td style="text-align: right; color: #f59e0b; font-weight: bold;">${fmtBRL.format(p.valor_solicitado)}</td>
+                    <td style="text-align: right; color: #10b981; font-weight: bold;">${fmtBRL.format(p.valor_enviado)}</td>
+                    <td style="text-align: right; color: #475569; font-weight: bold;">${fmtBRL.format(p.saldo_a_enviar)}</td>
+                </tr>
+            `).join('');
         }
 
         function toggleSanfona(containerId, iconeId) {
             const container = document.getElementById(containerId);
             const icone = document.getElementById(iconeId);
-            
+
             if (container.style.display === "none") {
                 container.style.display = "block";
                 icone.classList.remove("fa-chevron-down");
@@ -234,6 +495,9 @@
                 icone.classList.add("fa-chevron-down");
             }
         }
+
+        // Render inicial imediato
+        recalcularTudo();
     </script>
 </body>
 </html>

@@ -1,170 +1,250 @@
 const supabase = require('../config/db');
-const ProcessoService = require('./processoService');
 
 class BalancoService {
-    static async obterDadosBalanco(oficinaFiltroId = null) {
-        // 1. Mapeia todas as oficinas para exibir os chips de filtro
-        const { data: oficinasList } = await supabase.schema('orcamento').from('oficinas').select('id, nome').order('nome');
-        const oficinas = (oficinasList || []).sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR'));
+    static extrairProcesso(obsRaw) {
+        const texto = (obsRaw || '').trim();
+        const match = texto.match(/^\[Processo:\s*(.+?)\]\s*(.*)$/i);
+        return match ? match[1].trim() : null;
+    }
 
-        // 2. Mapeia insumos
-        const { data: insumos } = await supabase.schema('orcamento').from('insumo').select('id, descricao, valor_unit, unidade');
-        const mapValorInsumo = {};
-        const mapNomeInsumo = {};
-        const mapUnidadeInsumo = {};
-        
-        if (insumos) {
-            insumos.forEach(i => {
-                mapValorInsumo[i.id] = Number(i.valor_unit) || 0;
-                mapNomeInsumo[i.id] = i.descricao;
-                mapUnidadeInsumo[i.id] = i.unidade;
-            });
+    static normalizarTexto(str) {
+        return String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    // Busca em lotes de 500 IDs para evitar limite de URL/1000 linhas do Supabase
+    static async buscarPorIdsEmLotes(schema, tabela, colunas, campoFiltro, ids) {
+        if (!ids || ids.length === 0) return [];
+        const unicos = [...new Set(ids)];
+        const tamanhoLote = 500;
+        const promessas = [];
+
+        for (let i = 0; i < unicos.length; i += tamanhoLote) {
+            const slice = unicos.slice(i, i + tamanhoLote);
+            promessas.push(
+                supabase
+                    .schema(schema)
+                    .from(tabela)
+                    .select(colunas)
+                    .in(campoFiltro, slice)
+                    .limit(10000)
+            );
         }
 
-        // Mapeamentos para associar insumo/produto à oficina
-        const { data: composicoesProd } = await supabase.schema('orcamento').from('produto_composicao').select('insumo_id, produto_id');
-        const { data: produtos } = await supabase.schema('orcamento').from('produto').select('id, grupo_id');
-        const { data: grupos } = await supabase.schema('orcamento').from('grupos').select('id, nome, oficina_id');
-
-        const mapaProdGrupo = {};
-        if (produtos) produtos.forEach(p => { mapaProdGrupo[p.id] = p.grupo_id; });
-
-        const mapaGrupoOficina = {};
-        if (grupos) grupos.forEach(g => { mapaGrupoOficina[g.id] = g.oficina_id; });
-
-        // insumo_id -> Set de oficina_ids
-        const insumoOficinasMap = {};
-        if (composicoesProd) {
-            composicoesProd.forEach(c => {
-                const grupoId = mapaProdGrupo[c.produto_id];
-                const oficinaId = grupoId ? mapaGrupoOficina[grupoId] : null;
-                if (oficinaId) {
-                    if (!insumoOficinasMap[c.insumo_id]) insumoOficinasMap[c.insumo_id] = new Set();
-                    insumoOficinasMap[c.insumo_id].add(String(oficinaId));
-                }
-            });
+        const resultados = await Promise.all(promessas);
+        const linhas = [];
+        for (const r of resultados) {
+            if (r.data) linhas.push(...r.data);
         }
+        return linhas;
+    }
 
-        const filtroIdStr = oficinaFiltroId ? String(oficinaFiltroId) : null;
+    static async obterDadosBalanco(oficinaFiltroId = null, localFiltro = null) {
+        // LOTE 1: Todas as consultas independentes em paralelo
+        const [
+            { data: oficinasList },
+            { data: todosInsumos, error: errInsumos },
+            { data: movsSaida },
+            { data: processos },
+            { data: produtos },
+            { data: grupos }
+        ] = await Promise.all([
+            supabase.schema('orcamento').from('oficinas').select('id, nome').order('nome'),
+            supabase.schema('insumo').from('insumos_sem_vinculo').select('id, descricao, ref, oficina, unidade, qtd_sede, qtd_complexo, qtd_regional, valor_unitario, excluido').order('descricao', { ascending: true }),
+            supabase.schema('insumo').from('movimentacoes_sem_vinculo').select('insumo_id, quantidade, local, observacao').eq('tipo', 'SAIDA'),
+            supabase.schema('insumo').from('processos').select('id, numero, nome, status').not('status', 'in', '("Pendente","Recusado")'),
+            supabase.schema('orcamento').from('produto').select('id, grupo_id'),
+            supabase.schema('orcamento').from('grupos').select('id, oficina_id')
+        ]);
 
-        // 3. Calcula o Total em Estoque (Almoxarifado)
-        const { data: estoque } = await supabase.schema('insumo').from('estoque_geral').select('*');
-        let valorTotalEstoque = 0;
-        const estoqueDetalhado = [];
+        if (errInsumos) throw errInsumos;
 
-        if (estoque) {
-            estoque.forEach(e => {
-                // Se houver filtro de oficina, verifica se o insumo pertence à oficina
-                if (filtroIdStr) {
-                    const ofSet = insumoOficinasMap[e.insumo_id];
-                    if (!ofSet || !ofSet.has(filtroIdStr)) return;
-                }
+        const oficinas = (oficinasList || []).sort((a, b) =>
+            (a.nome || '').localeCompare(b.nome || '', 'pt-BR')
+        );
 
-                const totalQtd = Number(e.qtd_sede || 0) + Number(e.qtd_complexo || 0) + Number(e.qtd_regional || 0);
-                const valorUnit = mapValorInsumo[e.insumo_id] || 0;
-                const valorTotal = totalQtd * valorUnit;
-                
-                valorTotalEstoque += valorTotal;
+        const mapaInsumos = {};
+        const estoqueBase = [];
 
-                if (totalQtd > 0) {
-                    estoqueDetalhado.push({
-                        insumo_id: e.insumo_id,
-                        nome: mapNomeInsumo[e.insumo_id] || 'Insumo não encontrado',
-                        unidade: mapUnidadeInsumo[e.insumo_id] || '-',
-                        qtd: totalQtd,
-                        valor_unitario: valorUnit,
-                        valor_total: valorTotal
-                    });
-                }
-            });
-        }
-        
-        estoqueDetalhado.sort((a, b) => b.valor_total - a.valor_total);
+        (todosInsumos || []).forEach(item => {
+            mapaInsumos[item.id] = item;
+            if (item.excluido) return;
 
-        // 4. Mapeia processos e suas oficinas através dos produtos solicitados
-        const { data: procProdutos } = await supabase.schema('insumo').from('processo_produtos').select('processo_id, produto_id');
-        const processoOficinasMap = {}; // processo_id -> Set de oficina_ids
-        if (procProdutos) {
-            procProdutos.forEach(pp => {
-                const grupoId = mapaProdGrupo[pp.produto_id];
-                const oficinaId = grupoId ? mapaGrupoOficina[grupoId] : null;
-                if (oficinaId) {
-                    if (!processoOficinasMap[pp.processo_id]) processoOficinasMap[pp.processo_id] = new Set();
-                    processoOficinasMap[pp.processo_id].add(String(oficinaId));
-                }
-            });
-        }
+            const qtdSede = Number(item.qtd_sede || 0);
+            const qtdComp = Number(item.qtd_complexo || 0);
+            const qtdReg = Number(item.qtd_regional || 0);
+            const valorUnit = Number(item.valor_unitario || 0);
 
-        // 5. Calcula o Total Enviado
-        const { data: movs } = await supabase.schema('insumo').from('movimentacoes').select('insumo_id, quantidade, processo_destino_id').eq('tipo', 'SAIDA_PRODUCAO');
-        let valorTotalEnviado = 0;
-        const mapEnviadoProcesso = {}; 
-        
-        if (movs) {
-            movs.forEach(m => {
-                if (filtroIdStr) {
-                    const ofSet = insumoOficinasMap[m.insumo_id];
-                    if (!ofSet || !ofSet.has(filtroIdStr)) return;
-                }
-
-                const valor = Number(m.quantidade) * (mapValorInsumo[m.insumo_id] || 0);
-                valorTotalEnviado += valor;
-                
-                if (m.processo_destino_id) {
-                    if (!mapEnviadoProcesso[m.processo_destino_id]) mapEnviadoProcesso[m.processo_destino_id] = 0;
-                    mapEnviadoProcesso[m.processo_destino_id] += valor;
-                }
-            });
-        }
-
-        // 6. Calcula o Total Solicitado analisando as composições
-        const { data: processos } = await supabase.schema('insumo').from('processos')
-            .select('id, numero, nome, status')
-            .not('status', 'in', '("Pendente","Recusado")');
-            
-        let valorTotalSolicitado = 0;
-        const balancoProcessos = [];
-
-        if (processos) {
-            for (let proc of processos) {
-                // Se houver filtro de oficina, verifica se o processo pertence à oficina
-                if (filtroIdStr) {
-                    const ofSet = processoOficinasMap[proc.id];
-                    if (!ofSet || !ofSet.has(filtroIdStr)) continue;
-                }
-
-                const detalhes = await ProcessoService.obterDetalhesComposicao(proc.id);
-                let valorSolicitadoProc = 0;
-                
-                if (detalhes && detalhes.insumos_consolidados) {
-                    detalhes.insumos_consolidados.forEach(ins => {
-                        valorSolicitadoProc += Number(ins.custo_arredondado || 0);
-                    });
-                }
-
-                valorTotalSolicitado += valorSolicitadoProc;
-                const valorEnviadoProc = mapEnviadoProcesso[proc.id] || 0;
-                
-                balancoProcessos.push({
-                    id: proc.id,
-                    numero: proc.numero,
-                    nome: proc.nome,
-                    status: proc.status,
-                    valor_solicitado: valorSolicitadoProc,
-                    valor_enviado: valorEnviadoProc,
-                    saldo_a_enviar: valorSolicitadoProc - valorEnviadoProc
+            if (qtdSede > 0 || qtdComp > 0 || qtdReg > 0) {
+                const oficinaLabel = item.oficina || 'Uso Geral';
+                estoqueBase.push({
+                    insumo_id: item.id,
+                    nome: item.descricao,
+                    ref: item.ref || 'S/REF',
+                    oficina: oficinaLabel,
+                    oficina_norm: this.normalizarTexto(oficinaLabel),
+                    unidade: item.unidade || 'UN',
+                    qtd_sede: qtdSede,
+                    qtd_complexo: qtdComp,
+                    qtd_regional: qtdReg,
+                    valor_unitario: valorUnit
                 });
             }
+        });
+
+        // LOTE 2: Produtos vinculados apenas aos processos aprovados
+        const processoIds = (processos || []).map(p => p.id);
+        const procProdutos = await this.buscarPorIdsEmLotes(
+            'insumo', 'processo_produtos', 'processo_id, produto_id, quantidade', 'processo_id', processoIds
+        );
+
+        const produtoIdsUsados = [...new Set(procProdutos.map(pp => pp.produto_id).filter(Boolean))];
+
+        // LOTE 3: Composições apenas dos produtos usados + insumos do orçamento envolvidos
+        const composicoes = await this.buscarPorIdsEmLotes(
+            'orcamento', 'produto_composicao', 'produto_id, insumo_id, indice', 'produto_id', produtoIdsUsados
+        );
+
+        const insumoOrcIds = [...new Set(composicoes.map(c => c.insumo_id).filter(Boolean))];
+        const insumosOrc = await this.buscarPorIdsEmLotes(
+            'orcamento', 'insumo', 'id, descricao, valor_unit, ref', 'id', insumoOrcIds
+        );
+
+        // Mapas em memória (acesso O(1))
+        const mapaProdGrupo = {};
+        (produtos || []).forEach(p => { mapaProdGrupo[String(p.id)] = p.grupo_id; });
+
+        const mapaGrupoOficina = {};
+        (grupos || []).forEach(g => { mapaGrupoOficina[String(g.id)] = g.oficina_id; });
+
+        const mapaOficinaNomePorId = {};
+        oficinas.forEach(o => { mapaOficinaNomePorId[String(o.id)] = this.normalizarTexto(o.nome); });
+
+        const mapaInsumoOrc = {};
+        insumosOrc.forEach(i => { mapaInsumoOrc[String(i.id)] = i; });
+
+        const mapaCompPorProd = {};
+        composicoes.forEach(c => {
+            const k = String(c.produto_id);
+            if (!mapaCompPorProd[k]) mapaCompPorProd[k] = [];
+            mapaCompPorProd[k].push(c);
+        });
+
+        const mapaProcProds = {};
+        procProdutos.forEach(pp => {
+            const k = String(pp.processo_id);
+            if (!mapaProcProds[k]) mapaProcProds[k] = [];
+            mapaProcProds[k].push(pp);
+        });
+
+        // Mapeia texto "[Processo: ...]" -> ID do processo
+        const mapaLabelParaProcessoId = {};
+        (processos || []).forEach(proc => {
+            const labelCompleto = (proc.numero ? `${proc.numero} - ` : '') + (proc.nome || 'Sem Nome');
+            mapaLabelParaProcessoId[this.normalizarTexto(labelCompleto)] = proc.id;
+            if (proc.nome) mapaLabelParaProcessoId[this.normalizarTexto(proc.nome)] = proc.id;
+            if (proc.numero) mapaLabelParaProcessoId[this.normalizarTexto(proc.numero)] = proc.id;
+        });
+
+        // Agrega saídas por (local | oficina_norm | processo_id) para filtragem instantânea no navegador
+        const saidasAgrupadasMap = {};
+        (movsSaida || []).forEach(m => {
+            const ins = mapaInsumos[m.insumo_id];
+            if (!ins) return;
+
+            const qtdSaida = Math.abs(Number(m.quantidade || 0));
+            const valorUnit = Number(ins.valor_unitario || 0);
+            const valorSaida = qtdSaida * valorUnit;
+            if (valorSaida <= 0) return;
+
+            const local = String(m.local || 'GERAL').toUpperCase();
+            const oficinaNorm = this.normalizarTexto(ins.oficina || 'Uso Geral');
+            const procTexto = this.extrairProcesso(m.observacao);
+            const procId = procTexto ? (mapaLabelParaProcessoId[this.normalizarTexto(procTexto)] || null) : null;
+
+            const chave = `${local}|${oficinaNorm}|${procId || 'OUTROS'}`;
+            if (!saidasAgrupadasMap[chave]) {
+                saidasAgrupadasMap[chave] = {
+                    local,
+                    oficina_norm: oficinaNorm,
+                    processo_id: procId,
+                    valor: 0
+                };
+            }
+            saidasAgrupadasMap[chave].valor += valorSaida;
+        });
+
+        const saidasResumo = Object.values(saidasAgrupadasMap);
+
+        // Calcula o custo solicitado de todos os processos em memória (zero queries extras!)
+        const processosBase = (processos || []).map(proc => {
+            const prods = mapaProcProds[String(proc.id)] || [];
+            const oficinasNormSet = new Set();
+            const insumosTotaisMap = {};
+
+            prods.forEach(pp => {
+                const grupoId = mapaProdGrupo[String(pp.produto_id)];
+                const oficinaId = grupoId ? mapaGrupoOficina[String(grupoId)] : null;
+                if (oficinaId && mapaOficinaNomePorId[String(oficinaId)]) {
+                    oficinasNormSet.add(mapaOficinaNomePorId[String(oficinaId)]);
+                }
+
+                const comps = mapaCompPorProd[String(pp.produto_id)] || [];
+                comps.forEach(pc => {
+                    const oInsumo = mapaInsumoOrc[String(pc.insumo_id)] || { descricao: 'Desconhecido', valor_unit: 0, ref: null };
+                    const qtdTotal = Number(pc.indice) * Number(pp.quantidade);
+
+                    const refValida = (oInsumo.ref && String(oInsumo.ref).trim() !== '') ? String(oInsumo.ref).trim() : null;
+                    const descNorm = (oInsumo.descricao || '').replace(/\s+/g, ' ').replace(/\s+,/g, ',').trim().toUpperCase();
+                    const chaveAgrup = refValida || descNorm;
+
+                    if (!insumosTotaisMap[chaveAgrup]) {
+                        insumosTotaisMap[chaveAgrup] = {
+                            valor_unit: Number(oInsumo.valor_unit || 0),
+                            qtd_exata: 0
+                        };
+                    }
+                    insumosTotaisMap[chaveAgrup].qtd_exata += qtdTotal;
+                });
+            });
+
+            let valorSolicitadoProc = 0;
+            Object.values(insumosTotaisMap).forEach(ins => {
+                valorSolicitadoProc += Math.ceil(ins.qtd_exata) * ins.valor_unit;
+            });
+
+            return {
+                id: proc.id,
+                numero: proc.numero || '-',
+                nome: proc.nome || 'Sem Nome',
+                status: proc.status || '-',
+                valor_solicitado: valorSolicitadoProc,
+                oficinas_norm: Array.from(oficinasNormSet)
+            };
+        });
+
+        // Resolve filtro inicial se veio pela URL
+        let oficinaInicialNorm = '';
+        if (oficinaFiltroId === 'USO_GERAL') {
+            oficinaInicialNorm = 'uso geral';
+        } else if (oficinaFiltroId && mapaOficinaNomePorId[String(oficinaFiltroId)]) {
+            oficinaInicialNorm = mapaOficinaNomePorId[String(oficinaFiltroId)];
         }
 
+        const localInicial = localFiltro && ['SEDE', 'COMPLEXO', 'REGIONAL'].includes(String(localFiltro).toUpperCase())
+            ? String(localFiltro).toUpperCase()
+            : '';
+
         return {
-            oficinas,
-            oficinaFiltroId: oficinaFiltroId || '',
-            valorTotalEstoque,
-            estoqueDetalhado,
-            valorTotalEnviado,
-            valorTotalSolicitado,
-            balancoProcessos: balancoProcessos.sort((a, b) => b.valor_solicitado - a.valor_solicitado)
+            oficinas: oficinas.map(o => ({
+                id: o.id,
+                nome: o.nome,
+                nome_norm: this.normalizarTexto(o.nome)
+            })),
+            oficinaInicialNorm,
+            localInicial,
+            estoqueBase,
+            saidasResumo,
+            processosBase
         };
     }
 }

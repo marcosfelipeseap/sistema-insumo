@@ -279,6 +279,136 @@ class InsumoSemVinculoService {
         });
     }
 
+    static async obterHistoricoGeral(filtros = {}, locaisPermitidos = null) {
+        const {
+            data_inicio = '',
+            data_fim = '',
+            local = '',
+            tipo = '',
+            insumos = [],
+            busca_geral = ''
+        } = filtros;
+
+        const filtrarPorLocalUsuario = Array.isArray(locaisPermitidos);
+        if (filtrarPorLocalUsuario && locaisPermitidos.length === 0) {
+            return { movimentacoes: [], insumosDisponiveis: [] };
+        }
+
+        const idsInsumos = (Array.isArray(insumos) ? insumos : (insumos ? [insumos] : []))
+            .map(id => Number(id))
+            .filter(id => !isNaN(id) && id > 0);
+
+        let queryMovs = supabase
+            .schema('insumo')
+            .from('movimentacoes_sem_vinculo')
+            .select('*')
+            .order('data_movimentacao', { ascending: false });
+
+        if (data_inicio) {
+            queryMovs = queryMovs.gte('data_movimentacao', `${data_inicio}T00:00:00-03:00`);
+        }
+        if (data_fim) {
+            queryMovs = queryMovs.lte('data_movimentacao', `${data_fim}T23:59:59-03:00`);
+        }
+
+        const localUpper = String(local || '').trim().toUpperCase();
+        if (filtrarPorLocalUsuario) {
+            if (localUpper && locaisPermitidos.includes(localUpper)) {
+                queryMovs = queryMovs.eq('local', localUpper);
+            } else {
+                queryMovs = queryMovs.in('local', locaisPermitidos);
+            }
+        } else if (localUpper && ['SEDE', 'COMPLEXO', 'REGIONAL', 'GERAL'].includes(localUpper)) {
+            queryMovs = queryMovs.eq('local', localUpper);
+        }
+
+        const tipoUpper = String(tipo || '').trim().toUpperCase();
+        if (tipoUpper && ['ENTRADA', 'SAIDA', 'AJUSTE_MANUAL', 'EXCLUSAO'].includes(tipoUpper)) {
+            queryMovs = queryMovs.eq('tipo', tipoUpper);
+        }
+
+        if (idsInsumos.length > 0) {
+            queryMovs = queryMovs.in('insumo_id', idsInsumos);
+        }
+
+        const limite = (data_inicio || data_fim || idsInsumos.length > 0) ? 2000 : 500;
+        queryMovs = queryMovs.limit(limite);
+
+        const [{ data: movs, error: errMovs }, { data: listaInsumos, error: errIns }] = await Promise.all([
+            queryMovs,
+            supabase
+                .schema('insumo')
+                .from('insumos_sem_vinculo')
+                .select('id, descricao, unidade, ref, oficina, locais, qtd_sede, qtd_complexo, qtd_regional, excluido')
+                .order('descricao', { ascending: true })
+        ]);
+
+        if (errMovs) throw errMovs;
+        if (errIns) throw errIns;
+
+        const mapaInsumos = {};
+        (listaInsumos || []).forEach(i => { mapaInsumos[i.id] = i; });
+
+        const insumosDisponiveis = filtrarPorLocalUsuario
+            ? (listaInsumos || []).filter(i => this.obterLocaisEfetivosItem(i).some(loc => locaisPermitidos.includes(loc)))
+            : (listaInsumos || []);
+
+        const termo = String(busca_geral || '').trim().toLowerCase();
+
+        const movimentacoes = (movs || [])
+            .map(m => {
+                const ins = mapaInsumos[m.insumo_id] || {};
+                const parsed = m.tipo === 'SAIDA'
+                    ? this.extrairProcessoEObservacao(m.observacao)
+                    : { processo_destino: null, observacao: m.observacao || '-' };
+
+                const nomeInsumo = ins.descricao
+                    ? (ins.excluido ? `${ins.descricao} [Apagado]` : ins.descricao)
+                    : 'Insumo Removido';
+
+                return {
+                    id: m.id,
+                    insumo_id: m.insumo_id,
+                    lote_id: m.lote_id || null,
+                    data: m.data_movimentacao,
+                    tipo: m.tipo || 'AJUSTE_MANUAL',
+                    local: m.local || 'GERAL',
+                    insumo_nome: nomeInsumo,
+                    ref: ins.ref || 'S/REF',
+                    unidade: ins.unidade || 'UN',
+                    oficina: ins.oficina || 'Uso Geral',
+                    quantidade_exibicao: Number(m.quantidade || 0),
+                    saldo_momento: m.saldo_momento !== null && m.saldo_momento !== undefined ? m.saldo_momento : '-',
+                    usuario: m.responsavel || 'Sistema',
+                    recebedor: m.retirado_por || null,
+                    processo_destino: parsed.processo_destino,
+                    observacao: parsed.observacao || '-',
+                    documento_url: m.documento_url || null
+                };
+            })
+            .filter(m => {
+                if (!termo) return true;
+                const alvo = [
+                    m.insumo_nome,
+                    m.ref,
+                    m.oficina,
+                    m.tipo,
+                    m.local,
+                    m.usuario,
+                    m.recebedor || '',
+                    m.processo_destino || '',
+                    m.observacao,
+                    m.lote_id || ''
+                ].join(' ').toLowerCase();
+                return alvo.includes(termo);
+            });
+
+        return {
+            movimentacoes,
+            insumosDisponiveis
+        };
+    }
+
     static async obterHistoricoLotesSaida(limite = 50, locaisPermitidos = null) {
         const filtrarPorLocal = Array.isArray(locaisPermitidos);
         if (filtrarPorLocal && locaisPermitidos.length === 0) return [];
@@ -358,7 +488,6 @@ class InsumoSemVinculoService {
             }
         }
 
-        // Garante que qualquer local com saldo inicial esteja incluído em locais
         const setLocais = new Set(locaisSelecionados);
         if (sede > 0) setLocais.add('SEDE');
         if (comp > 0) setLocais.add('COMPLEXO');
@@ -466,7 +595,6 @@ class InsumoSemVinculoService {
         if (locais !== undefined) {
             const recebidos = this.normalizarLocais(locais, []);
             if (restrito) {
-                // Preserva locais que o Monitor não administra e atualiza apenas os permitidos
                 const preservados = locaisAtuais.filter(l => !locaisPermitidos.includes(l));
                 const permitidosMarcados = recebidos.filter(l => locaisPermitidos.includes(l));
                 const combinados = [...new Set([...preservados, ...permitidosMarcados])];

@@ -68,6 +68,42 @@ const insumoSemVinculoController = {
         }
     },
 
+    historico: async (req, res) => {
+        try {
+            const user = res.locals.user;
+            const isMonitor = user && user.cargo === 'Monitor';
+            const locaisPermitidos = await InsumoSemVinculoService.obterLocaisAcessoUsuario(user);
+            const filtroLocais = isMonitor ? locaisPermitidos : null;
+
+            const insumosParam = req.query.insumos;
+            const insumosSelecionados = Array.isArray(insumosParam)
+                ? insumosParam.map(String)
+                : (insumosParam ? [String(insumosParam)] : []);
+
+            const filtros = {
+                data_inicio: req.query.data_inicio || '',
+                data_fim: req.query.data_fim || '',
+                local: req.query.local || '',
+                tipo: req.query.tipo || '',
+                insumos: insumosSelecionados,
+                busca_geral: req.query.busca_geral || ''
+            };
+
+            const { movimentacoes, insumosDisponiveis } = await InsumoSemVinculoService.obterHistoricoGeral(filtros, filtroLocais);
+
+            res.render('insumos-sem-vinculo/historico', {
+                movimentacoes,
+                insumosDisponiveis,
+                filtros,
+                locaisPermitidos,
+                user
+            });
+        } catch (error) {
+            console.error('Erro ao carregar histórico geral:', error);
+            res.status(500).send('Erro ao carregar histórico geral de estoque.');
+        }
+    },
+
     detalhes: async (req, res) => {
         try {
             const user = res.locals.user;
