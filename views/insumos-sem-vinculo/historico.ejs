@@ -116,7 +116,7 @@
                                     <i class="fas fa-chevron-down"></i>
                                 </div>
                                 <div class="items-container">
-                                    <input type="text" id="insumoSearch" oninput="filtrarDropdown()" class="search-insumo-input" placeholder="🔍 Buscar insumo na lista...">
+                                    <input type="text" id="insumoSearch" oninput="filtrarDropdown()" class="search-insumo-input" placeholder="🔍 Buscar insumo (ignora acentos e ordem)...">
                                     <div style="padding: 9px 12px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; background: #f8fafc;">
                                         <button type="button" onclick="marcarTodos(true)" style="background:none; border:none; color:#2563eb; cursor:pointer; font-size:0.8rem; font-weight:bold;">Marcar Visíveis</button>
                                         <button type="button" onclick="marcarTodos(false)" style="background:none; border:none; color:#dc2626; cursor:pointer; font-size:0.8rem; font-weight:bold;">Desmarcar Todos</button>
@@ -139,7 +139,7 @@
 
                         <div>
                             <label style="font-size: 0.82rem; font-weight: bold; color: #475569; margin-bottom: 5px; display: block;">Pesquisa Geral (Processo, Recebedor, Responsável, Obs...):</label>
-                            <input type="text" name="busca_geral" value="<%= filtros.busca_geral %>" placeholder="Ex: Processo, Maria, Marcenaria, Lote..." class="form-input" oninput="autoSubmitFiltrosDebounced()">
+                            <input type="text" name="busca_geral" value="<%= filtros.busca_geral %>" placeholder="Ex: Processo, Maria, Marcenaria (ignora acentos e ordem)..." class="form-input" oninput="autoSubmitFiltrosDebounced()">
                         </div>
                     </div>
 
@@ -250,6 +250,21 @@
     </main>
 
     <script>
+        function normalizarBusca(str) {
+            return String(str || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .trim();
+        }
+
+        function correspondeBusca(textoAlvo, termoDigitado) {
+            const termos = normalizarBusca(termoDigitado).split(/\s+/).filter(Boolean);
+            if (termos.length === 0) return true;
+            const alvoNorm = normalizarBusca(textoAlvo);
+            return termos.every(t => alvoNorm.includes(t));
+        }
+
         function toggleFilterAccordion() {
             const body = document.getElementById('filterBody');
             const icon = document.getElementById('filterIcon');
@@ -295,9 +310,9 @@
         }
 
         function filtrarDropdown() {
-            const valor = document.getElementById('insumoSearch').value.toLowerCase().trim();
+            const valor = document.getElementById('insumoSearch').value;
             document.querySelectorAll('.insumo-item').forEach(li => {
-                li.style.display = (!valor || li.getAttribute('data-text').includes(valor)) ? 'flex' : 'none';
+                li.style.display = correspondeBusca(li.getAttribute('data-text') || '', valor) ? 'flex' : 'none';
             });
         }
 

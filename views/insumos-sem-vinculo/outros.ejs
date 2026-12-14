@@ -129,7 +129,7 @@
                 </div>
             </div>
 
-            <input type="text" id="globalSearch" class="search-main" placeholder="🔍 Pesquisar por descrição do insumo, referência (Ref) ou oficina..." oninput="aplicarFiltros()">
+            <input type="text" id="globalSearch" class="search-main" placeholder="🔍 Pesquisar por descrição do insumo, referência (Ref) ou oficina (ignora acentos e ordem)..." oninput="aplicarFiltros()">
 
             <div class="card-panel">
                 <div class="card-header-custom">
@@ -210,6 +210,21 @@
     </main>
 
     <script>
+        function normalizarBusca(str) {
+            return String(str || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .trim();
+        }
+
+        function correspondeBusca(textoAlvo, termoDigitado) {
+            const termos = normalizarBusca(termoDigitado).split(/\s+/).filter(Boolean);
+            if (termos.length === 0) return true;
+            const alvoNorm = normalizarBusca(textoAlvo);
+            return termos.every(t => alvoNorm.includes(t));
+        }
+
         function onLocalFilterChange(checkbox) {
             const label = checkbox.closest('.oficina-chip-label');
             const icon = label.querySelector('i');
@@ -259,7 +274,7 @@
         }
 
         function aplicarFiltros() {
-            const termo = document.getElementById('globalSearch').value.toLowerCase().trim();
+            const termo = document.getElementById('globalSearch').value;
             const oficinasSelecionadas = Array.from(document.querySelectorAll('.oficina-check:checked')).map(c => c.value);
             const locaisSelecionados = Array.from(document.querySelectorAll('.local-check:checked')).map(c => c.value);
 
@@ -275,7 +290,7 @@
                 const oficina = row.getAttribute('data-oficina') || '';
                 const locaisRow = (row.getAttribute('data-locais') || '').split(',').filter(Boolean);
 
-                const bateTexto = !termo || busca.includes(termo);
+                const bateTexto = correspondeBusca(busca, termo);
                 const bateOficina = oficinasSelecionadas.length === 0 || oficinasSelecionadas.includes(oficina);
                 const bateLocal = locaisSelecionados.length === 0 || locaisSelecionados.some(loc => locaisRow.includes(loc));
 

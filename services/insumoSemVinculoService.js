@@ -5,6 +5,14 @@ const LOCAIS_VALIDOS = ['SEDE', 'COMPLEXO', 'REGIONAL'];
 
 class InsumoSemVinculoService {
 
+    static normalizarBusca(str) {
+        return String(str || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .trim();
+    }
+
     static normalizarLocais(locaisRaw, fallback = ['COMPLEXO']) {
         const arr = Array.isArray(locaisRaw) ? locaisRaw : (locaisRaw ? [locaisRaw] : []);
         const limpos = [...new Set(
@@ -353,7 +361,7 @@ class InsumoSemVinculoService {
             ? (listaInsumos || []).filter(i => this.obterLocaisEfetivosItem(i).some(loc => locaisPermitidos.includes(loc)))
             : (listaInsumos || []);
 
-        const termo = String(busca_geral || '').trim().toLowerCase();
+        const termosBusca = this.normalizarBusca(busca_geral).split(/\s+/).filter(Boolean);
 
         const movimentacoes = (movs || [])
             .map(m => {
@@ -387,8 +395,8 @@ class InsumoSemVinculoService {
                 };
             })
             .filter(m => {
-                if (!termo) return true;
-                const alvo = [
+                if (termosBusca.length === 0) return true;
+                const alvo = this.normalizarBusca([
                     m.insumo_nome,
                     m.ref,
                     m.oficina,
@@ -399,8 +407,8 @@ class InsumoSemVinculoService {
                     m.processo_destino || '',
                     m.observacao,
                     m.lote_id || ''
-                ].join(' ').toLowerCase();
-                return alvo.includes(termo);
+                ].join(' '));
+                return termosBusca.every(t => alvo.includes(t));
             });
 
         return {

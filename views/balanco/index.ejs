@@ -173,7 +173,7 @@
             <div id="containerEstoque">
                 <div class="search-container">
                     <i class="fas fa-search search-icon"></i>
-                    <input type="text" id="pesquisaEstoque" class="search-input" oninput="agendarRenderEstoque()" placeholder="Pesquisar insumo, referência ou oficina...">
+                    <input type="text" id="pesquisaEstoque" class="search-input" oninput="agendarRenderEstoque()" placeholder="Pesquisar insumo, referência ou oficina (ignora acentos e ordem)...">
                 </div>
 
                 <div class="table-responsive">
@@ -207,7 +207,7 @@
             <div id="containerProcesso">
                 <div class="search-container">
                     <i class="fas fa-search search-icon"></i>
-                    <input type="text" id="pesquisaProcesso" class="search-input" oninput="agendarRenderProcessos()" placeholder="Pesquisar processo pelo nome ou número...">
+                    <input type="text" id="pesquisaProcesso" class="search-input" oninput="agendarRenderProcessos()" placeholder="Pesquisar processo pelo nome ou número (ignora acentos e ordem)...">
                 </div>
 
                 <div class="table-responsive">
@@ -253,6 +253,21 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
+        }
+
+        function normalizarBusca(str) {
+            return String(str || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .trim();
+        }
+
+        function correspondeBusca(textoAlvo, termoDigitado) {
+            const termos = normalizarBusca(termoDigitado).split(/\s+/).filter(Boolean);
+            if (termos.length === 0) return true;
+            const alvoNorm = normalizarBusca(textoAlvo);
+            return termos.every(t => alvoNorm.includes(t));
         }
 
         function selecionarLocal(local) {
@@ -327,7 +342,7 @@
                         ...item,
                         qtd,
                         valor_total: valTotal,
-                        busca: (item.nome + ' ' + item.ref + ' ' + item.oficina).toLowerCase()
+                        busca: normalizarBusca(item.nome + ' ' + item.ref + ' ' + item.oficina)
                     });
                 }
             }
@@ -367,7 +382,7 @@
                         ...proc,
                         valor_enviado: enviadoProc,
                         saldo_a_enviar: proc.valor_solicitado - enviadoProc,
-                        busca: (proc.nome + ' ' + proc.numero).toLowerCase()
+                        busca: normalizarBusca(proc.nome + ' ' + proc.numero)
                     });
                 }
             }
@@ -419,9 +434,9 @@
         }
 
         function renderTabelaEstoque() {
-            const termo = document.getElementById('pesquisaEstoque').value.toLowerCase().trim();
-            const filtrados = termo
-                ? listaEstoqueAtual.filter(i => i.busca.includes(termo))
+            const termo = document.getElementById('pesquisaEstoque').value;
+            const filtrados = termo.trim()
+                ? listaEstoqueAtual.filter(i => correspondeBusca(i.busca, termo))
                 : listaEstoqueAtual;
 
             const tbody = document.getElementById('tbodyEstoque');
@@ -454,9 +469,9 @@
         }
 
         function renderTabelaProcessos() {
-            const termo = document.getElementById('pesquisaProcesso').value.toLowerCase().trim();
-            const filtrados = termo
-                ? listaProcessosAtual.filter(p => p.busca.includes(termo))
+            const termo = document.getElementById('pesquisaProcesso').value;
+            const filtrados = termo.trim()
+                ? listaProcessosAtual.filter(p => correspondeBusca(p.busca, termo))
                 : listaProcessosAtual;
 
             const tbody = document.getElementById('tbodyProcesso');
