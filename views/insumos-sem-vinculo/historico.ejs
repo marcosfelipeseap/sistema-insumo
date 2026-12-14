@@ -2,7 +2,7 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <title>Histórico Geral de Estoque — Almoxarifado Atualizado</title>
+    <title>Histórico de Estoque — <%= (user && user.cargo === 'Monitor') ? 'Seu(s) Almoxarifado(s)' : 'Almoxarifado Atualizado' %></title>
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -22,6 +22,14 @@
         .badge-neutro { background: #e0f2fe; color: #0369a1; }
         .badge-exclusao { background: #f1f5f9; color: #991b1b; border: 1px solid #fca5a5; }
         .badge-processo { display: inline-block; background: #dbeafe; color: #1e40af; padding: 2px 7px; border-radius: 5px; font-size: 0.74rem; font-weight: 700; margin-bottom: 4px; }
+
+        .local-tag-mini { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; margin-left: 4px; }
+        .local-tag-SEDE { background: #dbeafe; color: #1d4ed8; }
+        .local-tag-COMPLEXO { background: #ede9fe; color: #6d28d9; }
+        .local-tag-REGIONAL { background: #ccfbf1; color: #0f766e; }
+
+        .monitor-banner { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 12px 16px; border-radius: 10px; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 0.92rem; font-weight: 600; }
+        .monitor-banner-alerta { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
 
         .form-input { padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; width: 100%; font-family: inherit; font-size: 0.92rem; box-sizing: border-box; background: white; }
         .form-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
@@ -44,21 +52,49 @@
     <%
         const locaisUser = (typeof locaisPermitidos !== 'undefined' && Array.isArray(locaisPermitidos)) ? locaisPermitidos : ['SEDE', 'COMPLEXO', 'REGIONAL'];
         const isMonitor = user && user.cargo === 'Monitor';
+        const mapaLocalNome = { SEDE: 'Sede', COMPLEXO: 'Complexo', REGIONAL: 'Regional' };
+        const mostrarFiltroLocal = !isMonitor || locaisUser.length > 1;
     %>
     <%- include('../partials/sidebar') %>
     
     <main class="main-content">
         <div class="page-header" style="margin-bottom: 20px;">
             <div>
-                <h1>Histórico Geral de Estoque</h1>
+                <h1>Histórico de Estoque</h1>
                 <p style="color:#64748b; font-size: 1.02rem; margin-top: 5px;">
-                    Acompanhe todas as entradas, saídas, ajustes e exclusões registradas no <strong><%= isMonitor ? 'Seu(s) Almoxarifado(s)' : 'Almoxarifado Atualizado' %></strong>.
+                    <% if (isMonitor) { %>
+                        Acompanhe todas as entradas e saídas registradas no(s) almoxarifado(s) que você administra.
+                    <% } else { %>
+                        Acompanhe todas as entradas, saídas, ajustes e exclusões registradas no <strong>Almoxarifado Atualizado</strong>.
+                    <% } %>
                 </p>
             </div>
             <a href="/insumos-sem-vinculo" class="btn" style="background:#e2e8f0; color:#334155; font-weight: bold;">
-                <i class="fas fa-arrow-left"></i> Voltar ao <%= isMonitor ? 'Seu(s) Almoxarifado(s)' : 'Almoxarifado Atualizado' %>
+                <i class="fas fa-arrow-left"></i> Voltar para <%= isMonitor ? 'Seu(s) Almoxarifado(s)' : 'Almoxarifado Atualizado' %>
             </a>
         </div>
+
+        <% if (isMonitor) { %>
+            <% if (locaisUser.length > 0) { %>
+                <div class="monitor-banner">
+                    <span>
+                        <i class="fas fa-map-marked-alt" style="margin-right: 6px;"></i>
+                        Histórico filtrado pelo(s) seu(s) almoxarifado(s):
+                        <% locaisUser.forEach(loc => { %>
+                            <span class="local-tag-mini local-tag-<%= loc %>"><%= mapaLocalNome[loc] || loc %></span>
+                        <% }) %>
+                    </span>
+                    <span style="font-size: 0.82rem; font-weight: 500; color: #3b82f6;">Exibindo apenas movimentações dos locais sob sua gestão.</span>
+                </div>
+            <% } else { %>
+                <div class="monitor-banner monitor-banner-alerta">
+                    <span>
+                        <i class="fas fa-exclamation-triangle" style="margin-right: 6px;"></i>
+                        Nenhum almoxarifado foi vinculado ao seu perfil de Monitor ainda. Solicite ao Administrador.
+                    </span>
+                </div>
+            <% } %>
+        <% } %>
 
         <div class="filter-container">
             <div class="accordion-filter-header" onclick="toggleFilterAccordion()">
@@ -77,32 +113,38 @@
                             <label style="font-size: 0.82rem; font-weight: bold; color: #475569; margin-bottom: 5px; display: block;">Data Final:</label>
                             <input type="date" name="data_fim" value="<%= filtros.data_fim %>" class="form-input" onchange="autoSubmitFiltros()">
                         </div>
-                        <div>
-                            <label style="font-size: 0.82rem; font-weight: bold; color: #475569; margin-bottom: 5px; display: block;">Almoxarifado (Local):</label>
-                            <select name="local" class="form-input" onchange="autoSubmitFiltros()">
-                                <option value="">Todos os locais</option>
-                                <% if (locaisUser.includes('SEDE')) { %>
-                                    <option value="SEDE" <%= filtros.local === 'SEDE' ? 'selected' : '' %>>Sede</option>
-                                <% } %>
-                                <% if (locaisUser.includes('COMPLEXO')) { %>
-                                    <option value="COMPLEXO" <%= filtros.local === 'COMPLEXO' ? 'selected' : '' %>>Complexo</option>
-                                <% } %>
-                                <% if (locaisUser.includes('REGIONAL')) { %>
-                                    <option value="REGIONAL" <%= filtros.local === 'REGIONAL' ? 'selected' : '' %>>Regional</option>
-                                <% } %>
-                                <% if (!isMonitor) { %>
-                                    <option value="GERAL" <%= filtros.local === 'GERAL' ? 'selected' : '' %>>Geral (Ajustes/Exclusões)</option>
-                                <% } %>
-                            </select>
-                        </div>
+
+                        <% if (mostrarFiltroLocal) { %>
+                            <div>
+                                <label style="font-size: 0.82rem; font-weight: bold; color: #475569; margin-bottom: 5px; display: block;">Almoxarifado (Local):</label>
+                                <select name="local" class="form-input" onchange="autoSubmitFiltros()">
+                                    <option value="">Todos os <%= isMonitor ? 'meus ' : '' %>locais</option>
+                                    <% if (locaisUser.includes('SEDE')) { %>
+                                        <option value="SEDE" <%= filtros.local === 'SEDE' ? 'selected' : '' %>>Sede</option>
+                                    <% } %>
+                                    <% if (locaisUser.includes('COMPLEXO')) { %>
+                                        <option value="COMPLEXO" <%= filtros.local === 'COMPLEXO' ? 'selected' : '' %>>Complexo</option>
+                                    <% } %>
+                                    <% if (locaisUser.includes('REGIONAL')) { %>
+                                        <option value="REGIONAL" <%= filtros.local === 'REGIONAL' ? 'selected' : '' %>>Regional</option>
+                                    <% } %>
+                                    <% if (!isMonitor) { %>
+                                        <option value="GERAL" <%= filtros.local === 'GERAL' ? 'selected' : '' %>>Geral (Ajustes/Exclusões)</option>
+                                    <% } %>
+                                </select>
+                            </div>
+                        <% } %>
+
                         <div>
                             <label style="font-size: 0.82rem; font-weight: bold; color: #475569; margin-bottom: 5px; display: block;">Tipo de Operação:</label>
                             <select name="tipo" class="form-input" onchange="autoSubmitFiltros()">
                                 <option value="">Todos os tipos</option>
                                 <option value="ENTRADA" <%= filtros.tipo === 'ENTRADA' ? 'selected' : '' %>>Entrada</option>
                                 <option value="SAIDA" <%= filtros.tipo === 'SAIDA' ? 'selected' : '' %>>Saída</option>
-                                <option value="AJUSTE_MANUAL" <%= filtros.tipo === 'AJUSTE_MANUAL' ? 'selected' : '' %>>Ajuste Manual</option>
-                                <option value="EXCLUSAO" <%= filtros.tipo === 'EXCLUSAO' ? 'selected' : '' %>>Exclusão</option>
+                                <% if (!isMonitor) { %>
+                                    <option value="AJUSTE_MANUAL" <%= filtros.tipo === 'AJUSTE_MANUAL' ? 'selected' : '' %>>Ajuste Manual</option>
+                                    <option value="EXCLUSAO" <%= filtros.tipo === 'EXCLUSAO' ? 'selected' : '' %>>Exclusão</option>
+                                <% } %>
                             </select>
                         </div>
                     </div>

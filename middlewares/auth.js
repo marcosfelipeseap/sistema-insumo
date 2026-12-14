@@ -5,7 +5,7 @@ const requireLogin = (req, res, next) => {
         return res.redirect('/login');
     }
 
-    // Restringe o cargo Monitor exclusivamente ao Almoxarifado Atualizado (+ Perfil e Logout)
+    // Restringe o cargo Monitor ao Seu(s) Almoxarifado(s), Outro(s) Almoxarifado(s), Histórico de Estoque, Perfil e Logout
     if (req.session.user.cargo === 'Monitor') {
         const url = req.originalUrl || '';
         const rotaPermitida =
