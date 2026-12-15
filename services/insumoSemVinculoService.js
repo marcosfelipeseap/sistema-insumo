@@ -94,6 +94,135 @@ class InsumoSemVinculoService {
         };
     }
 
+    // ==================== GRUPOS DE ANÁLISE ====================
+
+    static async listarGruposAnalise() {
+        const [{ data: grupos, error: errGrupos }, { data: vinculos, error: errVinc }] = await Promise.all([
+            supabase
+                .schema('insumo')
+                .from('grupos_analise')
+                .select('*')
+                .order('nome', { ascending: true }),
+            supabase
+                .schema('insumo')
+                .from('grupos_analise_itens')
+                .select('grupo_id, insumo_id')
+        ]);
+
+        if (errGrupos || !grupos) return [];
+
+        const mapaItens = {};
+        if (!errVinc && vinculos) {
+            vinculos.forEach(v => {
+                const gId = String(v.grupo_id);
+                if (!mapaItens[gId]) mapaItens[gId] = [];
+                mapaItens[gId].push(Number(v.insumo_id));
+            });
+        }
+
+        return grupos
+            .map(g => ({
+                ...g,
+                insumo_ids: mapaItens[String(g.id)] || []
+            }))
+            .sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR'));
+    }
+
+    static async criarGrupoAnalise({ nome, descricao, insumo_ids }, usuario) {
+        if (!nome || nome.trim() === '') {
+            throw new Error('O nome do grupo é obrigatório.');
+        }
+
+        const idsLimpos = [...new Set(
+            (Array.isArray(insumo_ids) ? insumo_ids : (insumo_ids ? [insumo_ids] : []))
+                .map(id => Number(id))
+                .filter(id => !isNaN(id) && id > 0)
+        )];
+
+        const { data: novoGrupo, error } = await supabase
+            .schema('insumo')
+            .from('grupos_analise')
+            .insert([{
+                nome: nome.trim(),
+                descricao: descricao ? descricao.trim() : null,
+                criado_por: usuario || 'Admin'
+            }])
+            .select()
+            .single();
+
+        if (error) throw new Error(`Erro ao criar grupo: ${error.message}`);
+
+        if (idsLimpos.length > 0) {
+            const inserts = idsLimpos.map(insumo_id => ({
+                grupo_id: novoGrupo.id,
+                insumo_id
+            }));
+            const { error: errVinc } = await supabase
+                .schema('insumo')
+                .from('grupos_analise_itens')
+                .insert(inserts);
+
+            if (errVinc) throw new Error(`Grupo criado, mas houve erro ao vincular insumos: ${errVinc.message}`);
+        }
+
+        return novoGrupo;
+    }
+
+    static async editarGrupoAnalise(grupoId, { nome, descricao, insumo_ids }) {
+        if (!nome || nome.trim() === '') {
+            throw new Error('O nome do grupo é obrigatório.');
+        }
+
+        const idsLimpos = [...new Set(
+            (Array.isArray(insumo_ids) ? insumo_ids : (insumo_ids ? [insumo_ids] : []))
+                .map(id => Number(id))
+                .filter(id => !isNaN(id) && id > 0)
+        )];
+
+        const { error: errUpd } = await supabase
+            .schema('insumo')
+            .from('grupos_analise')
+            .update({
+                nome: nome.trim(),
+                descricao: descricao ? descricao.trim() : null,
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', grupoId);
+
+        if (errUpd) throw new Error(`Erro ao atualizar grupo: ${errUpd.message}`);
+
+        await supabase
+            .schema('insumo')
+            .from('grupos_analise_itens')
+            .delete()
+            .eq('grupo_id', grupoId);
+
+        if (idsLimpos.length > 0) {
+            const inserts = idsLimpos.map(insumo_id => ({
+                grupo_id: Number(grupoId),
+                insumo_id
+            }));
+            const { error: errIns } = await supabase
+                .schema('insumo')
+                .from('grupos_analise_itens')
+                .insert(inserts);
+
+            if (errIns) throw new Error(`Erro ao salvar itens do grupo: ${errIns.message}`);
+        }
+    }
+
+    static async excluirGrupoAnalise(grupoId) {
+        const { error } = await supabase
+            .schema('insumo')
+            .from('grupos_analise')
+            .delete()
+            .eq('id', grupoId);
+
+        if (error) throw new Error(`Erro ao excluir grupo: ${error.message}`);
+    }
+
+    // ==================== CONSULTAS PRINCIPAIS ====================
+
     static async listarOficinas() {
         const { data: oficinas, error } = await supabase
             .schema('orcamento')

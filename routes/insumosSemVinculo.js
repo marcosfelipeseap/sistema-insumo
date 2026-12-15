@@ -33,6 +33,11 @@ router.post('/criar', insumoSemVinculoController.criar);
 router.post('/entrada/lote', insumoSemVinculoController.registrarEntradaLote);
 router.post('/saida/lote', insumoSemVinculoController.registrarSaidaLote);
 
+// Rotas de Grupos de Análise (somente Admin)
+router.post('/grupos/criar', requireAdmin, insumoSemVinculoController.criarGrupo);
+router.post('/grupos/:grupoId/editar', requireAdmin, insumoSemVinculoController.editarGrupo);
+router.post('/grupos/:grupoId/excluir', requireAdmin, insumoSemVinculoController.excluirGrupo);
+
 router.post('/:id/editar', insumoSemVinculoController.editar);
 router.post('/:id/ajustar', requireRoleAcoes, upload.single('documento'), insumoSemVinculoController.ajustarEstoque);
 router.post('/:id/excluir', requireAdmin, insumoSemVinculoController.excluir);

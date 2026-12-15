@@ -13,13 +13,14 @@ const insumoSemVinculoController = {
             const locaisPermitidos = await InsumoSemVinculoService.obterLocaisAcessoUsuario(user);
             const filtroLocais = isMonitor ? locaisPermitidos : null;
 
-            const [insumos, oficinas, movimentacoes, lotesSaida, processos, insumosExcluidos] = await Promise.all([
+            const [insumos, oficinas, movimentacoes, lotesSaida, processos, insumosExcluidos, gruposAnalise] = await Promise.all([
                 InsumoSemVinculoService.listarTodos(filtroLocais),
                 InsumoSemVinculoService.listarOficinas(),
                 InsumoSemVinculoService.listarUltimasMovimentacoes(100, filtroLocais),
                 InsumoSemVinculoService.obterHistoricoLotesSaida(50, filtroLocais),
                 InsumoSemVinculoService.listarProcessos(),
-                isAdmin ? InsumoSemVinculoService.listarExcluidos() : Promise.resolve([])
+                isAdmin ? InsumoSemVinculoService.listarExcluidos() : Promise.resolve([]),
+                InsumoSemVinculoService.listarGruposAnalise()
             ]);
 
             res.render('insumos-sem-vinculo/index', {
@@ -29,12 +30,62 @@ const insumoSemVinculoController = {
                 lotesSaida,
                 processos,
                 insumosExcluidos,
+                gruposAnalise,
                 locaisPermitidos,
                 user
             });
         } catch (error) {
             console.error('Erro ao carregar Almoxarifado Atualizado:', error);
             res.status(500).send('Erro ao carregar a página de Almoxarifado Atualizado.');
+        }
+    },
+
+    criarGrupo: async (req, res) => {
+        try {
+            if (!res.locals.user || res.locals.user.cargo !== 'admin') {
+                req.session.erro = 'Acesso negado: somente administradores podem criar grupos de análise.';
+                return res.redirect('/insumos-sem-vinculo');
+            }
+            const usuario = res.locals.user.username || 'Admin';
+            await InsumoSemVinculoService.criarGrupoAnalise(req.body, usuario);
+            req.session.sucesso = 'Grupo de análise criado com sucesso!';
+            res.redirect('/insumos-sem-vinculo');
+        } catch (error) {
+            console.error('Erro ao criar grupo de análise:', error);
+            req.session.erro = error.message;
+            res.redirect('/insumos-sem-vinculo');
+        }
+    },
+
+    editarGrupo: async (req, res) => {
+        try {
+            if (!res.locals.user || res.locals.user.cargo !== 'admin') {
+                req.session.erro = 'Acesso negado: somente administradores podem editar grupos de análise.';
+                return res.redirect('/insumos-sem-vinculo');
+            }
+            await InsumoSemVinculoService.editarGrupoAnalise(req.params.grupoId, req.body);
+            req.session.sucesso = 'Grupo de análise atualizado com sucesso!';
+            res.redirect('/insumos-sem-vinculo');
+        } catch (error) {
+            console.error('Erro ao editar grupo de análise:', error);
+            req.session.erro = error.message;
+            res.redirect('/insumos-sem-vinculo');
+        }
+    },
+
+    excluirGrupo: async (req, res) => {
+        try {
+            if (!res.locals.user || res.locals.user.cargo !== 'admin') {
+                req.session.erro = 'Acesso negado: somente administradores podem excluir grupos de análise.';
+                return res.redirect('/insumos-sem-vinculo');
+            }
+            await InsumoSemVinculoService.excluirGrupoAnalise(req.params.grupoId);
+            req.session.sucesso = 'Grupo de análise excluído com sucesso!';
+            res.redirect('/insumos-sem-vinculo');
+        } catch (error) {
+            console.error('Erro ao excluir grupo de análise:', error);
+            req.session.erro = error.message;
+            res.redirect('/insumos-sem-vinculo');
         }
     },
 
