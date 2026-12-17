@@ -1,4 +1,7 @@
 const supabase = require('../config/db');
+const InsumoSemVinculoService = require('./insumoSemVinculoService');
+
+const LOCAIS_VALIDOS = ['SEDE', 'COMPLEXO', 'REGIONAL'];
 
 class BalancoService {
     static extrairProcesso(obsRaw) {
@@ -11,7 +14,6 @@ class BalancoService {
         return String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
     }
 
-    // Busca em lotes de 500 IDs para evitar limite de URL/1000 linhas do Supabase
     static async buscarPorIdsEmLotes(schema, tabela, colunas, campoFiltro, ids) {
         if (!ids || ids.length === 0) return [];
         const unicos = [...new Set(ids)];
@@ -38,19 +40,37 @@ class BalancoService {
         return linhas;
     }
 
-    static async obterDadosBalanco(oficinaFiltroId = null, localFiltro = null) {
+    static async obterDadosBalanco(oficinaFiltroId = null, localFiltro = null, locaisPermitidos = null) {
+        const filtrarPorLocalUsuario = Array.isArray(locaisPermitidos);
+        const locaisEfetivos = filtrarPorLocalUsuario ? locaisPermitidos : LOCAIS_VALIDOS;
+
+        if (filtrarPorLocalUsuario && locaisEfetivos.length === 0) {
+            const { data: oficinasList } = await supabase.schema('orcamento').from('oficinas').select('id, nome').order('nome');
+            const oficinas = (oficinasList || []).sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR'));
+            return {
+                oficinas: oficinas.map(o => ({ id: o.id, nome: o.nome, nome_norm: this.normalizarTexto(o.nome) })),
+                oficinaInicialNorm: '',
+                localInicial: '',
+                estoqueBase: [],
+                saidasResumo: [],
+                processosBase: []
+            };
+        }
+
         // LOTE 1: Todas as consultas independentes em paralelo
         const [
             { data: oficinasList },
             { data: todosInsumos, error: errInsumos },
-            { data: movsSaida },
+            { data: todosPrecos },
+            { data: todasMovs },
             { data: processos },
             { data: produtos },
             { data: grupos }
         ] = await Promise.all([
             supabase.schema('orcamento').from('oficinas').select('id, nome').order('nome'),
             supabase.schema('insumo').from('insumos_sem_vinculo').select('id, descricao, ref, oficina, unidade, qtd_sede, qtd_complexo, qtd_regional, valor_unitario, excluido').order('descricao', { ascending: true }),
-            supabase.schema('insumo').from('movimentacoes_sem_vinculo').select('insumo_id, quantidade, local, observacao').eq('tipo', 'SAIDA'),
+            supabase.schema('insumo').from('insumos_sem_vinculo_precos').select('id, insumo_id, data_vigencia, ref, valor_unitario').order('data_vigencia', { ascending: true }).order('id', { ascending: true }),
+            supabase.schema('insumo').from('movimentacoes_sem_vinculo').select('id, insumo_id, tipo, local, quantidade, data_movimentacao, observacao').in('tipo', ['ENTRADA', 'SAIDA']).order('data_movimentacao', { ascending: true }).order('id', { ascending: true }),
             supabase.schema('insumo').from('processos').select('id, numero, nome, status').not('status', 'in', '("Pendente","Recusado")'),
             supabase.schema('orcamento').from('produto').select('id, grupo_id'),
             supabase.schema('orcamento').from('grupos').select('id, oficina_id')
@@ -62,36 +82,58 @@ class BalancoService {
             (a.nome || '').localeCompare(b.nome || '', 'pt-BR')
         );
 
+        const mapaPrecos = {};
+        (todosPrecos || []).forEach(p => {
+            if (!mapaPrecos[p.insumo_id]) mapaPrecos[p.insumo_id] = [];
+            mapaPrecos[p.insumo_id].push(p);
+        });
+
+        const mapaMovsPorInsumo = {};
+        (todasMovs || []).forEach(m => {
+            if (!mapaMovsPorInsumo[m.insumo_id]) mapaMovsPorInsumo[m.insumo_id] = [];
+            mapaMovsPorInsumo[m.insumo_id].push(m);
+        });
+
         const mapaInsumos = {};
+        const mapaCustosSaidas = {};
         const estoqueBase = [];
 
         (todosInsumos || []).forEach(item => {
             mapaInsumos[item.id] = item;
+
+            const val = InsumoSemVinculoService.calcularValoracaoPorCamadas(
+                item,
+                mapaMovsPorInsumo[item.id] || [],
+                mapaPrecos[item.id] || [],
+                filtrarPorLocalUsuario ? locaisEfetivos : null
+            );
+
+            Object.assign(mapaCustosSaidas, val.custos_saidas_por_mov_id);
+
             if (item.excluido) return;
 
-            const qtdSede = Number(item.qtd_sede || 0);
-            const qtdComp = Number(item.qtd_complexo || 0);
-            const qtdReg = Number(item.qtd_regional || 0);
-            const valorUnit = Number(item.valor_unitario || 0);
+            const qtdSede = locaisEfetivos.includes('SEDE') ? Number(item.qtd_sede || 0) : 0;
+            const qtdComp = locaisEfetivos.includes('COMPLEXO') ? Number(item.qtd_complexo || 0) : 0;
+            const qtdReg = locaisEfetivos.includes('REGIONAL') ? Number(item.qtd_regional || 0) : 0;
 
             if (qtdSede > 0 || qtdComp > 0 || qtdReg > 0) {
                 const oficinaLabel = item.oficina || 'Uso Geral';
                 estoqueBase.push({
                     insumo_id: item.id,
                     nome: item.descricao,
-                    ref: item.ref || 'S/REF',
+                    ref: (val.ref_atual !== null ? val.ref_atual : item.ref) || 'S/REF',
                     oficina: oficinaLabel,
                     oficina_norm: this.normalizarTexto(oficinaLabel),
                     unidade: item.unidade || 'UN',
                     qtd_sede: qtdSede,
                     qtd_complexo: qtdComp,
                     qtd_regional: qtdReg,
-                    valor_unitario: valorUnit
+                    valor_unitario: val.valor_medio_unitario
                 });
             }
         });
 
-        // LOTE 2: Produtos vinculados apenas aos processos aprovados
+        // LOTE 2: Produtos vinculados aos processos aprovados
         const processoIds = (processos || []).map(p => p.id);
         const procProdutos = await this.buscarPorIdsEmLotes(
             'insumo', 'processo_produtos', 'processo_id, produto_id, quantidade', 'processo_id', processoIds
@@ -99,7 +141,7 @@ class BalancoService {
 
         const produtoIdsUsados = [...new Set(procProdutos.map(pp => pp.produto_id).filter(Boolean))];
 
-        // LOTE 3: Composições apenas dos produtos usados + insumos do orçamento envolvidos
+        // LOTE 3: Composições e insumos do orçamento envolvidos
         const composicoes = await this.buscarPorIdsEmLotes(
             'orcamento', 'produto_composicao', 'produto_id, insumo_id, indice', 'produto_id', produtoIdsUsados
         );
@@ -109,7 +151,6 @@ class BalancoService {
             'orcamento', 'insumo', 'id, descricao, valor_unit, ref', 'id', insumoOrcIds
         );
 
-        // Mapas em memória (acesso O(1))
         const mapaProdGrupo = {};
         (produtos || []).forEach(p => { mapaProdGrupo[String(p.id)] = p.grupo_id; });
 
@@ -136,7 +177,6 @@ class BalancoService {
             mapaProcProds[k].push(pp);
         });
 
-        // Mapeia texto "[Processo: ...]" -> ID do processo
         const mapaLabelParaProcessoId = {};
         (processos || []).forEach(proc => {
             const labelCompleto = (proc.numero ? `${proc.numero} - ` : '') + (proc.nome || 'Sem Nome');
@@ -145,18 +185,19 @@ class BalancoService {
             if (proc.numero) mapaLabelParaProcessoId[this.normalizarTexto(proc.numero)] = proc.id;
         });
 
-        // Agrega saídas por (local | oficina_norm | processo_id) para filtragem instantânea no navegador
+        // Agrega saídas usando o custo PEPS exato de cada movimentação de saída
         const saidasAgrupadasMap = {};
-        (movsSaida || []).forEach(m => {
+        (todasMovs || []).forEach(m => {
+            if (m.tipo !== 'SAIDA') return;
             const ins = mapaInsumos[m.insumo_id];
             if (!ins) return;
 
-            const qtdSaida = Math.abs(Number(m.quantidade || 0));
-            const valorUnit = Number(ins.valor_unitario || 0);
-            const valorSaida = qtdSaida * valorUnit;
+            const local = String(m.local || 'GERAL').toUpperCase();
+            if (filtrarPorLocalUsuario && !locaisEfetivos.includes(local)) return;
+
+            const valorSaida = Number(mapaCustosSaidas[m.id] || 0);
             if (valorSaida <= 0) return;
 
-            const local = String(m.local || 'GERAL').toUpperCase();
             const oficinaNorm = this.normalizarTexto(ins.oficina || 'Uso Geral');
             const procTexto = this.extrairProcesso(m.observacao);
             const procId = procTexto ? (mapaLabelParaProcessoId[this.normalizarTexto(procTexto)] || null) : null;
@@ -175,7 +216,6 @@ class BalancoService {
 
         const saidasResumo = Object.values(saidasAgrupadasMap);
 
-        // Calcula o custo solicitado de todos os processos em memória (zero queries extras!)
         const processosBase = (processos || []).map(proc => {
             const prods = mapaProcProds[String(proc.id)] || [];
             const oficinasNormSet = new Set();
@@ -222,7 +262,6 @@ class BalancoService {
             };
         });
 
-        // Resolve filtro inicial se veio pela URL
         let oficinaInicialNorm = '';
         if (oficinaFiltroId === 'USO_GERAL') {
             oficinaInicialNorm = 'uso geral';
@@ -230,9 +269,8 @@ class BalancoService {
             oficinaInicialNorm = mapaOficinaNomePorId[String(oficinaFiltroId)];
         }
 
-        const localInicial = localFiltro && ['SEDE', 'COMPLEXO', 'REGIONAL'].includes(String(localFiltro).toUpperCase())
-            ? String(localFiltro).toUpperCase()
-            : '';
+        const localUpper = localFiltro ? String(localFiltro).toUpperCase() : '';
+        const localInicial = locaisEfetivos.includes(localUpper) ? localUpper : '';
 
         return {
             oficinas: oficinas.map(o => ({

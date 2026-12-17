@@ -89,6 +89,58 @@ const insumoSemVinculoController = {
         }
     },
 
+    criarPrecoHistorico: async (req, res) => {
+        const insumoId = req.params.id;
+        try {
+            if (!res.locals.user || res.locals.user.cargo !== 'admin') {
+                req.session.erro = 'Acesso negado: somente administradores podem cadastrar valores/referências por data.';
+                return res.redirect(`/insumos-sem-vinculo/${insumoId}/detalhes`);
+            }
+            const usuario = res.locals.user.username || 'Admin';
+            await InsumoSemVinculoService.criarPrecoHistorico(insumoId, req.body, usuario);
+            req.session.sucesso = 'Vigência de preço/referência cadastrada com sucesso! Saldos recalculados.';
+            res.redirect(`/insumos-sem-vinculo/${insumoId}/detalhes`);
+        } catch (error) {
+            console.error('Erro ao cadastrar preço histórico:', error);
+            req.session.erro = error.message;
+            res.redirect(`/insumos-sem-vinculo/${insumoId}/detalhes`);
+        }
+    },
+
+    editarPrecoHistorico: async (req, res) => {
+        const { id: insumoId, precoId } = req.params;
+        try {
+            if (!res.locals.user || res.locals.user.cargo !== 'admin') {
+                req.session.erro = 'Acesso negado: somente administradores podem editar valores/referências.';
+                return res.redirect(`/insumos-sem-vinculo/${insumoId}/detalhes`);
+            }
+            await InsumoSemVinculoService.editarPrecoHistorico(insumoId, precoId, req.body);
+            req.session.sucesso = 'Vigência de preço/referência atualizada com sucesso! Saldos recalculados.';
+            res.redirect(`/insumos-sem-vinculo/${insumoId}/detalhes`);
+        } catch (error) {
+            console.error('Erro ao editar preço histórico:', error);
+            req.session.erro = error.message;
+            res.redirect(`/insumos-sem-vinculo/${insumoId}/detalhes`);
+        }
+    },
+
+    excluirPrecoHistorico: async (req, res) => {
+        const { id: insumoId, precoId } = req.params;
+        try {
+            if (!res.locals.user || res.locals.user.cargo !== 'admin') {
+                req.session.erro = 'Acesso negado: somente administradores podem excluir valores/referências.';
+                return res.redirect(`/insumos-sem-vinculo/${insumoId}/detalhes`);
+            }
+            await InsumoSemVinculoService.excluirPrecoHistorico(insumoId, precoId);
+            req.session.sucesso = 'Vigência de preço/referência excluída com sucesso! Saldos recalculados.';
+            res.redirect(`/insumos-sem-vinculo/${insumoId}/detalhes`);
+        } catch (error) {
+            console.error('Erro ao excluir preço histórico:', error);
+            req.session.erro = error.message;
+            res.redirect(`/insumos-sem-vinculo/${insumoId}/detalhes`);
+        }
+    },
+
     outros: async (req, res) => {
         try {
             const user = res.locals.user;

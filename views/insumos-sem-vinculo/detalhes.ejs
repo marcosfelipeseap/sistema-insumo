@@ -2,18 +2,28 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <title>Detalhes do Insumo - <%= insumo.descricao %> | Almoxarifado Atualizado</title>
+    <title>Detalhes do Insumo - <%= insumo.descricao %> | <%= (user && user.cargo === 'Monitor') ? 'Seu(s) Almoxarifado(s)' : 'Almoxarifado Atualizado' %></title>
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        .info-card { background: white; padding: 22px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 18px; }
-        .table-responsive { width: 100%; overflow-x: auto; background: white; border-radius: 0 0 10px 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; border-top: none; margin-bottom: 30px; }
-        .table-custom { width: 100%; border-collapse: collapse; }
-        .table-custom th, .table-custom td { padding: 13px 16px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: middle; }
-        .table-custom th { background-color: #f8fafc; color: #0f172a; font-weight: bold; font-size: 0.8rem; text-transform: uppercase; }
+        .info-card { background: white; padding: 22px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 18px; }
+        .card-panel { background: white; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; overflow: hidden; margin-bottom: 24px; }
+        .card-header-panel { color: white; padding: 14px 18px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .accordion-header { cursor: pointer; user-select: none; transition: filter 0.15s; }
+        .accordion-header:hover { filter: brightness(1.07); }
+        .accordion-chevron { transition: transform 0.2s ease; margin-left: 8px; }
+        .accordion-collapsed .accordion-chevron { transform: rotate(-90deg); }
 
-        .form-box { background: white; padding: 20px; border-radius: 10px; border: 1px solid #cbd5e1; margin-bottom: 24px; display: none; }
-        .form-control { padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.94rem; outline: none; width: 100%; box-sizing: border-box; }
+        .table-responsive { width: 100%; overflow-x: auto; }
+        .table-custom { width: 100%; border-collapse: collapse; }
+        .table-custom th, .table-custom td { padding: 12px 15px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: middle; }
+        .table-custom th { background-color: #f8fafc; color: #0f172a; font-weight: bold; font-size: 0.78rem; text-transform: uppercase; }
+        .table-custom tbody tr:hover { background-color: #f8fafc; }
+        .table-custom tfoot td { background: #f1f5f9; font-weight: 800; color: #0f172a; border-top: 2px solid #cbd5e1; border-bottom: none; }
+
+        .form-box { background: white; padding: 20px; border-radius: 10px; border: 1px solid #cbd5e1; margin-bottom: 22px; display: none; }
+        .form-control { padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.94rem; outline: none; width: 100%; box-sizing: border-box; background: white; }
+        .form-control:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12); }
         .form-label { display: block; font-size: 0.84rem; font-weight: 700; color: #334155; margin-bottom: 5px; }
 
         .toast-banner { padding: 14px 18px; border-radius: 8px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
@@ -25,15 +35,22 @@
         .badge-mov-saida { background: #fee2e2; color: #991b1b; }
         .badge-mov-ajuste { background: #e0f2fe; color: #0369a1; }
         .badge-mov-exclusao { background: #f1f5f9; color: #991b1b; border: 1px solid #fca5a5; }
+        .badge-vigente { background: #dcfce7; color: #166534; border: 1px solid #86efac; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; margin-left: 6px; }
 
         .local-tag-mini { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; margin-left: 4px; }
         .local-tag-SEDE { background: #dbeafe; color: #1d4ed8; }
         .local-tag-COMPLEXO { background: #ede9fe; color: #6d28d9; }
         .local-tag-REGIONAL { background: #ccfbf1; color: #0f766e; }
 
+        .btn-mini { padding: 6px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: 0.15s; }
+        .btn-mini-edit { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+        .btn-mini-edit:hover { background: #0284c7; color: white; }
+        .btn-mini-del { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+        .btn-mini-del:hover { background: #dc2626; color: white; }
+
         /* Modais (rodapé sempre fixo e visível) */
         .modal-overlay { position: fixed; inset: 0; padding: 16px; background: rgba(15, 23, 42, 0.72); z-index: 1100; display: none; align-items: center; justify-content: center; backdrop-filter: blur(3px); }
-        .modal-content { background: white; width: 100%; max-width: 680px; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.22); overflow: hidden; display: flex; flex-direction: column; max-height: calc(100vh - 32px); }
+        .modal-content { background: white; width: 100%; max-width: 660px; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.22); overflow: hidden; display: flex; flex-direction: column; max-height: calc(100vh - 32px); }
         .modal-form { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; margin: 0; }
         .modal-header { padding: 14px 20px; color: white; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 1.05rem; flex-shrink: 0; }
         .modal-body { padding: 16px 20px; overflow-y: auto; flex: 1; min-height: 0; }
@@ -49,26 +66,38 @@
 </head>
 <body>
     <%
-        const locaisUser = Array.isArray(locaisPermitidos) ? locaisPermitidos : ['SEDE', 'COMPLEXO', 'REGIONAL'];
+        const locaisUser = (typeof locaisPermitidos !== 'undefined' && Array.isArray(locaisPermitidos)) ? locaisPermitidos : ['SEDE', 'COMPLEXO', 'REGIONAL'];
         const isMonitor = user && user.cargo === 'Monitor';
         const isAdmin = user && user.cargo === 'admin';
+        const tituloAlmox = isMonitor ? 'Seu(s) Almoxarifado(s)' : 'Almoxarifado Atualizado';
         const podeSede = locaisUser.includes('SEDE');
         const podeComplexo = locaisUser.includes('COMPLEXO');
         const podeRegional = locaisUser.includes('REGIONAL');
         const mapaLocalNome = { SEDE: 'Sede', COMPLEXO: 'Complexo', REGIONAL: 'Regional' };
         const locaisItem = Array.isArray(insumo.locais) ? insumo.locais : ['COMPLEXO'];
         const locaisExibir = isMonitor ? locaisItem.filter(l => locaisUser.includes(l)) : locaisItem;
+        const camadasEstoque = Array.isArray(insumo.camadas_estoque) ? insumo.camadas_estoque : [];
+        const historicoPrecos = Array.isArray(insumo.historico_precos) ? insumo.historico_precos : [];
+        const hojeISO = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+        const formatarDataBR = (isoDate) => {
+            if (!isoDate) return 'Cadastro Inicial';
+            const parte = String(isoDate).slice(0, 10);
+            const p = parte.split('-');
+            if (p.length === 3) return `${p[2]}/${p[1]}/${p[0]}`;
+            return parte;
+        };
     %>
     <%- include('../partials/sidebar') %>
 
     <main class="main-content">
         <div class="page-header" style="margin-bottom: 20px;">
             <div>
-                <h1>Detalhes e Histórico do Insumo (Almoxarifado Atualizado)</h1>
-                <p style="color:#64748b;">Consulte saldos por unidade, realize movimentações ou audite o histórico completo deste material.</p>
+                <h1>Detalhes e Histórico do Insumo (<%= tituloAlmox %>)</h1>
+                <p style="color:#64748b;">Consulte saldos por unidade, camadas de preço por data, vigências de referência e o histórico completo deste material.</p>
             </div>
             <a href="/insumos-sem-vinculo" class="btn" style="background:#e2e8f0; color:#334155; font-weight:bold;">
-                <i class="fas fa-arrow-left"></i> Voltar para Almoxarifado Atualizado
+                <i class="fas fa-arrow-left"></i> Voltar para <%= tituloAlmox %>
             </a>
         </div>
 
@@ -110,14 +139,21 @@
                 <% }) %>
                 <h2 style="color: #0f172a; margin: 8px 0 4px 0;"><%= insumo.descricao %></h2>
                 <p style="color: #64748b; margin: 0;">
-                    Unidade: <strong><%= insumo.unidade %></strong> | Referência (Ref): <strong><%= insumo.ref || 'S/REF' %></strong>
+                    Unidade: <strong><%= insumo.unidade %></strong> | Referência Atual (Ref): <strong><%= insumo.ref || 'S/REF' %></strong>
                 </p>
-                <p style="color: #047857; margin: 6px 0 0 0; font-size: 0.95rem;">
-                    <strong>Valor Unitário:</strong> <%= Number(insumo.valor_unitario || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
-                    <span style="color: #64748b; font-size: 0.86rem; margin-left: 10px;">
-                        (Total em Estoque: <strong><%= Number(insumo.valor_total_estoque || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %></strong>)
+                <div style="color: #047857; margin-top: 8px; font-size: 0.95rem; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
+                    <span>
+                        <strong>Valor Unit. Atual:</strong> <%= Number(insumo.valor_unitario || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
                     </span>
-                </p>
+                    <% if (camadasEstoque.length > 1) { %>
+                        <span style="color: #0369a1; background: #e0f2fe; padding: 2px 8px; border-radius: 6px; font-size: 0.82rem; font-weight: 700;">
+                            Médio no Estoque: <%= Number(insumo.valor_medio_unitario || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
+                        </span>
+                    <% } %>
+                    <span style="color: #0f172a; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 3px 10px; border-radius: 6px; font-size: 0.88rem;">
+                        Total em Estoque: <strong style="color: #047857;"><%= Number(insumo.valor_total_estoque || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %></strong>
+                    </span>
+                </div>
             </div>
 
             <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
@@ -160,8 +196,8 @@
                             </button>
                         <% } %>
                         <% if (isAdmin) { %>
-                            <button type="button" class="btn" style="background:#059669; color:white; font-weight:bold;" onclick="alternarPainel('painelValorUnitario')">
-                                <i class="fas fa-dollar-sign"></i> Editar Valor Unit.
+                            <button type="button" class="btn" style="background:#059669; color:white; font-weight:bold;" onclick="abrirModalPreco()">
+                                <i class="fas fa-tags"></i> Novo Preço / Ref por Data
                             </button>
                             <button type="button" class="btn" style="background:#dc2626; color:white; font-weight:bold;" onclick="abrirModalExcluir()">
                                 <i class="fas fa-trash-alt"></i> Apagar Insumo
@@ -289,104 +325,234 @@
                     </form>
                 </div>
             <% } %>
-
-            <!-- PAINEL 4: EDITAR VALOR UNITÁRIO (EXCLUSIVO ADMIN) -->
-            <% if (isAdmin) { %>
-                <div id="painelValorUnitario" class="form-box" style="background: #ecfdf5; border-color: #6ee7b7;">
-                    <h3 style="margin-top:0; color:#065f46; font-size:1.05rem;"><i class="fas fa-dollar-sign"></i> Definir / Atualizar Valor Unitário (Exclusivo Admin)</h3>
-                    <form action="/insumos-sem-vinculo/<%= insumo.id %>/editar" method="POST" style="display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end;">
-                        <input type="hidden" name="return_to" value="detalhes">
-                        <input type="hidden" name="descricao" value="<%= insumo.descricao %>">
-                        <input type="hidden" name="unidade" value="<%= insumo.unidade %>">
-                        <input type="hidden" name="ref" value="<%= insumo.ref || '' %>">
-                        <input type="hidden" name="oficina" value="<%= insumo.oficina || 'Uso Geral' %>">
-
-                        <div style="width: 220px;">
-                            <label style="font-size:0.82rem; font-weight:bold; color:#065f46;">Valor Unitário (R$):</label>
-                            <input type="number" name="valor_unitario" step="0.01" min="0" value="<%= Number(insumo.valor_unitario || 0).toFixed(2) %>" required class="form-control" style="font-weight: 700;">
-                        </div>
-                        <div style="display:flex; gap:8px;">
-                            <button type="submit" class="btn" style="background:#059669; color:white; font-weight:bold;"><i class="fas fa-save"></i> Salvar Valor</button>
-                            <button type="button" class="btn" style="background:#94a3b8; color:white;" onclick="alternarPainel('painelValorUnitario')">Cancelar</button>
-                        </div>
-                    </form>
-                </div>
-            <% } %>
         <% } %>
 
-        <!-- TABELA DE HISTÓRICO COMPLETO DESTE INSUMO -->
-        <div style="background: #334155; color: white; padding: 14px 18px; border-radius: 10px 10px 0 0; font-weight: bold; display: flex; justify-content: space-between; align-items: center;">
-            <span><i class="fas fa-history"></i> HISTÓRICO COMPLETO DE ENTRADAS, SAÍDAS E AJUSTES DESTE INSUMO</span>
-            <span style="font-size: 0.82rem; font-weight: normal; color: #cbd5e1;"><%= insumo.historico_movimentacoes.length %> registros</span>
-        </div>
-        <div class="table-responsive">
-            <table class="table-custom">
-                <thead>
-                    <tr>
-                        <th style="width: 15%;">Data / Hora</th>
-                        <th style="width: 15%;">Operação / Local</th>
-                        <th style="text-align: center; width: 14%;">Quantidade</th>
-                        <th style="text-align: center; width: 12%;">Saldo Após</th>
-                        <th style="width: 18%;">Responsável / Recebedor</th>
-                        <th style="width: 26%;">Observação / Comprovante</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <% if (insumo.historico_movimentacoes && insumo.historico_movimentacoes.length > 0) { %>
-                        <% insumo.historico_movimentacoes.forEach(mov => {
-                            let badgeClass = 'badge-mov-ajuste';
-                            if (mov.tipo === 'ENTRADA') badgeClass = 'badge-mov-entrada';
-                            else if (mov.tipo === 'SAIDA') badgeClass = 'badge-mov-saida';
-                            else if (mov.tipo === 'EXCLUSAO') badgeClass = 'badge-mov-exclusao';
-                        %>
-                            <tr>
-                                <td style="font-size: 0.85rem; color: #64748b;">
-                                    <%= new Date(mov.data_movimentacao).toLocaleString('pt-BR') %>
-                                </td>
-                                <td>
-                                    <span class="badge-mov <%= badgeClass %>"><%= mov.tipo %></span>
-                                    <div style="font-size: 0.8rem; color: #475569; font-weight: bold; margin-top: 3px;">
-                                        <i class="fas fa-map-marker-alt"></i> <%= mov.local %>
-                                    </div>
-                                </td>
-                                <td style="text-align: center; font-weight: 800; font-size: 1.08rem; color: <%= Number(mov.quantidade) > 0 ? '#10b981' : (Number(mov.quantidade) < 0 ? '#ef4444' : '#0f172a') %>;">
-                                    <%= Number(mov.quantidade) > 0 ? '+' + mov.quantidade : mov.quantidade %> <%= insumo.unidade %>
-                                </td>
-                                <td style="text-align: center; font-weight: bold; color: #334155;">
-                                    <%= mov.saldo_momento !== null && mov.saldo_momento !== undefined ? mov.saldo_momento + ' ' + insumo.unidade : '-' %>
-                                </td>
-                                <td style="font-size: 0.88rem;">
-                                    <div><strong>Reg.:</strong> <%= mov.responsavel || 'Sistema' %></div>
-                                    <% if (mov.retirado_por) { %>
-                                        <div style="color: #0f172a;"><strong>Recebedor:</strong> <%= mov.retirado_por %></div>
-                                    <% } %>
-                                </td>
-                                <td style="font-size: 0.9rem; color: #1e293b;">
-                                    <i>"<%= mov.observacao || '-' %>"</i>
-                                    <% if (mov.tipo === 'SAIDA') { %>
-                                        <br>
-                                        <a href="/insumos-sem-vinculo/comprovante/<%= mov.lote_id || mov.id %>" target="_blank" style="display:inline-block; margin-top:5px; font-size:0.78rem; background:#fef3c7; color:#b45309; padding:3px 8px; border-radius:4px; font-weight:bold; text-decoration:none;">
-                                            <i class="fas fa-print"></i> Imprimir Comprovante de Saída
-                                        </a>
-                                    <% } %>
-                                    <% if (mov.documento_url) { %>
-                                        <br>
-                                        <a href="<%= mov.documento_url %>" target="_blank" style="display:inline-block; margin-top:5px; font-size:0.78rem; background:#e2e8f0; color:#2563eb; padding:3px 8px; border-radius:4px; font-weight:bold; text-decoration:none;">
-                                            <i class="fas fa-file-pdf"></i> Ver Anexo PDF
-                                        </a>
-                                    <% } %>
-                                </td>
-                            </tr>
-                        <% }) %>
-                    <% } else { %>
-                        <tr>
-                            <td colspan="6" style="text-align: center; color: #64748b; padding: 30px;">
-                                Nenhuma movimentação registrada para este insumo.
-                            </td>
-                        </tr>
+        <!-- SEÇÃO 1: COMPOSIÇÃO DO VALOR EM ESTOQUE POR CAMADAS DE PREÇO (PEPS) -->
+        <% if (camadasEstoque.length > 0) { %>
+            <div class="card-panel" id="panelCamadas">
+                <div class="card-header-panel accordion-header" style="background: #047857;" onclick="toggleSanfona('bodyCamadas', 'panelCamadas')">
+                    <span><i class="fas fa-layer-group"></i> COMPOSIÇÃO DO ESTOQUE ATUAL POR VALOR / REFERÊNCIA (PEPS)</span>
+                    <span style="font-size: 0.84rem; font-weight: normal; color: #d1fae5; display: inline-flex; align-items: center;">
+                        <%= camadasEstoque.length %> camada(s) ativa(s)
+                        <i class="fas fa-chevron-down accordion-chevron"></i>
+                    </span>
+                </div>
+                <div id="bodyCamadas">
+                    <div class="table-responsive">
+                        <table class="table-custom">
+                            <thead>
+                                <tr>
+                                    <th>Vigência</th>
+                                    <th>Referência (Ref)</th>
+                                    <th style="text-align: right;">Valor Unit.</th>
+                                    <% if (podeSede) { %><th style="text-align: center; color: #2563eb;">Sede</th><% } %>
+                                    <% if (podeComplexo) { %><th style="text-align: center; color: #7c3aed;">Complexo</th><% } %>
+                                    <% if (podeRegional) { %><th style="text-align: center; color: #0f766e;">Regional</th><% } %>
+                                    <th style="text-align: center;">Qtd. na Camada</th>
+                                    <th style="text-align: right;">Subtotal em Estoque</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% camadasEstoque.forEach(cam => { %>
+                                    <tr>
+                                        <td style="font-weight: 600; color: #334155;"><%= formatarDataBR(cam.data_vigencia) %></td>
+                                        <td>
+                                            <span style="background: #e2e8f0; padding: 3px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: 700;">
+                                                <%= cam.ref || 'S/REF' %>
+                                            </span>
+                                        </td>
+                                        <td style="text-align: right; font-weight: 700; color: #047857;">
+                                            <%= Number(cam.valor_unitario || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
+                                        </td>
+                                        <% if (podeSede) { %><td style="text-align: center; color: #2563eb; font-weight: 700;"><%= cam.qtd_sede %></td><% } %>
+                                        <% if (podeComplexo) { %><td style="text-align: center; color: #7c3aed; font-weight: 700;"><%= cam.qtd_complexo %></td><% } %>
+                                        <% if (podeRegional) { %><td style="text-align: center; color: #0f766e; font-weight: 700;"><%= cam.qtd_regional %></td><% } %>
+                                        <td style="text-align: center; font-weight: 800; color: #0f172a;"><%= cam.qtd_total %> <%= insumo.unidade %></td>
+                                        <td style="text-align: right; font-weight: 800; color: #047857; font-size: 0.98rem;">
+                                            <%= Number(cam.valor_total || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
+                                        </td>
+                                    </tr>
+                                <% }) %>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="3">TOTAL CONSOLIDADO EM ESTOQUE</td>
+                                    <% if (podeSede) { %><td style="text-align: center; color: #1d4ed8;"><%= insumo.qtd_sede %></td><% } %>
+                                    <% if (podeComplexo) { %><td style="text-align: center; color: #6d28d9;"><%= insumo.qtd_complexo %></td><% } %>
+                                    <% if (podeRegional) { %><td style="text-align: center; color: #0f766e;"><%= insumo.qtd_regional %></td><% } %>
+                                    <td style="text-align: center;"><%= insumo.total_visivel %> <%= insumo.unidade %></td>
+                                    <td style="text-align: right; color: #047857; font-size: 1.05rem;">
+                                        <%= Number(insumo.valor_total_estoque || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        <% } %>
+
+        <!-- SEÇÃO 2: HISTÓRICO DE PREÇOS E REFERÊNCIAS POR DATA -->
+        <div class="card-panel" id="panelPrecos">
+            <div class="card-header-panel accordion-header" style="background: #0f766e;" onclick="toggleSanfona('bodyPrecos', 'panelPrecos')">
+                <span><i class="fas fa-calendar-alt"></i> HISTÓRICO DE VALORES E REFERÊNCIAS POR DATA</span>
+                <div style="display: inline-flex; align-items: center; gap: 10px;">
+                    <% if (isAdmin && !insumo.excluido) { %>
+                        <button type="button" onclick="event.stopPropagation(); abrirModalPreco()" style="background: white; color: #0f766e; border: none; padding: 5px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 800; cursor: pointer;">
+                            <i class="fas fa-plus"></i> Adicionar Data / Preço
+                        </button>
                     <% } %>
-                </tbody>
-            </table>
+                    <span style="font-size: 0.82rem; font-weight: normal; color: #ccfbf1;">
+                        <%= historicoPrecos.length %> vigência(s)
+                        <i class="fas fa-chevron-down accordion-chevron"></i>
+                    </span>
+                </div>
+            </div>
+            <div id="bodyPrecos">
+                <div style="padding: 10px 16px; background: #f0fdfa; border-bottom: 1px solid #ccfbf1; font-size: 0.84rem; color: #115e59;">
+                    <i class="fas fa-info-circle"></i> Cada entrada no estoque usa automaticamente o <strong>valor e a referência vigentes na data da entrada</strong>. Ao cadastrar uma nova data, as entradas antigas mantêm o valor antigo e as novas passam a usar o novo valor.
+                </div>
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th style="width: 18%;">Vigente a partir de</th>
+                                <th style="width: 16%;">Referência (Ref)</th>
+                                <th style="text-align: right; width: 16%;">Valor Unitário</th>
+                                <th style="width: 24%;">Observação</th>
+                                <th style="width: 12%;">Registrado Por</th>
+                                <% if (isAdmin && !insumo.excluido) { %><th style="text-align: center; width: 14%;">Ações</th><% } %>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (historicoPrecos.length > 0) { %>
+                                <% historicoPrecos.forEach((p, idx) => { %>
+                                    <tr>
+                                        <td style="font-weight: 700; color: #0f172a;">
+                                            <%= formatarDataBR(p.data_vigencia) %>
+                                            <% if (idx === 0) { %><span class="badge-vigente">ATUAL</span><% } %>
+                                        </td>
+                                        <td>
+                                            <span style="background: #e2e8f0; padding: 3px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: 700;">
+                                                <%= p.ref || 'S/REF' %>
+                                            </span>
+                                        </td>
+                                        <td style="text-align: right; font-weight: 800; color: #047857; font-size: 0.98rem;">
+                                            <%= Number(p.valor_unitario || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
+                                        </td>
+                                        <td style="font-size: 0.86rem; color: #475569;"><%= p.observacao || '-' %></td>
+                                        <td style="font-size: 0.84rem; color: #64748b;"><%= p.criado_por || 'Admin' %></td>
+                                        <% if (isAdmin && !insumo.excluido) { %>
+                                            <td style="text-align: center;">
+                                                <div style="display: inline-flex; gap: 6px;">
+                                                    <button type="button" class="btn-mini btn-mini-edit"
+                                                        onclick='abrirModalPreco(<%- JSON.stringify(p) %>)'
+                                                        title="Editar esta vigência">
+                                                        <i class="fas fa-pen"></i> Editar
+                                                    </button>
+                                                    <button type="button" class="btn-mini btn-mini-del"
+                                                        onclick='abrirModalExcluirPreco(<%- JSON.stringify(p) %>)'
+                                                        title="Excluir esta vigência">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        <% } %>
+                                    </tr>
+                                <% }) %>
+                            <% } else { %>
+                                <tr>
+                                    <td colspan="<%= (isAdmin && !insumo.excluido) ? 6 : 5 %>" style="text-align: center; color: #64748b; padding: 24px;">
+                                        Nenhuma vigência de preço/referência cadastrada por data ainda.
+                                    </td>
+                                </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- SEÇÃO 3: HISTÓRICO COMPLETO DE MOVIMENTAÇÕES DESTE INSUMO -->
+        <div class="card-panel" id="panelMovs">
+            <div class="card-header-panel accordion-header" style="background: #334155;" onclick="toggleSanfona('bodyMovs', 'panelMovs')">
+                <span><i class="fas fa-history"></i> HISTÓRICO COMPLETO DE ENTRADAS, SAÍDAS E AJUSTES DESTE INSUMO</span>
+                <span style="font-size: 0.82rem; font-weight: normal; color: #cbd5e1; display: inline-flex; align-items: center;">
+                    <%= insumo.historico_movimentacoes.length %> registros
+                    <i class="fas fa-chevron-down accordion-chevron"></i>
+                </span>
+            </div>
+            <div id="bodyMovs">
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th style="width: 15%;">Data / Hora</th>
+                                <th style="width: 15%;">Operação / Local</th>
+                                <th style="text-align: center; width: 14%;">Quantidade</th>
+                                <th style="text-align: center; width: 12%;">Saldo Após</th>
+                                <th style="width: 18%;">Responsável / Recebedor</th>
+                                <th style="width: 26%;">Observação / Comprovante</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (insumo.historico_movimentacoes && insumo.historico_movimentacoes.length > 0) { %>
+                                <% insumo.historico_movimentacoes.forEach(mov => {
+                                    let badgeClass = 'badge-mov-ajuste';
+                                    if (mov.tipo === 'ENTRADA') badgeClass = 'badge-mov-entrada';
+                                    else if (mov.tipo === 'SAIDA') badgeClass = 'badge-mov-saida';
+                                    else if (mov.tipo === 'EXCLUSAO') badgeClass = 'badge-mov-exclusao';
+                                %>
+                                    <tr>
+                                        <td style="font-size: 0.85rem; color: #64748b;">
+                                            <%= new Date(mov.data_movimentacao).toLocaleString('pt-BR') %>
+                                        </td>
+                                        <td>
+                                            <span class="badge-mov <%= badgeClass %>"><%= mov.tipo %></span>
+                                            <div style="font-size: 0.8rem; color: #475569; font-weight: bold; margin-top: 3px;">
+                                                <i class="fas fa-map-marker-alt"></i> <%= mov.local %>
+                                            </div>
+                                        </td>
+                                        <td style="text-align: center; font-weight: 800; font-size: 1.08rem; color: <%= Number(mov.quantidade) > 0 ? '#10b981' : (Number(mov.quantidade) < 0 ? '#ef4444' : '#0f172a') %>;">
+                                            <%= Number(mov.quantidade) > 0 ? '+' + mov.quantidade : mov.quantidade %> <%= insumo.unidade %>
+                                        </td>
+                                        <td style="text-align: center; font-weight: bold; color: #334155;">
+                                            <%= mov.saldo_momento !== null && mov.saldo_momento !== undefined ? mov.saldo_momento + ' ' + insumo.unidade : '-' %>
+                                        </td>
+                                        <td style="font-size: 0.88rem;">
+                                            <div><strong>Reg.:</strong> <%= mov.responsavel || 'Sistema' %></div>
+                                            <% if (mov.retirado_por) { %>
+                                                <div style="color: #0f172a;"><strong>Recebedor:</strong> <%= mov.retirado_por %></div>
+                                            <% } %>
+                                        </td>
+                                        <td style="font-size: 0.9rem; color: #1e293b;">
+                                            <i>"<%= mov.observacao || '-' %>"</i>
+                                            <% if (mov.tipo === 'SAIDA') { %>
+                                                <br>
+                                                <a href="/insumos-sem-vinculo/comprovante/<%= mov.lote_id || mov.id %>" target="_blank" style="display:inline-block; margin-top:5px; font-size:0.78rem; background:#fef3c7; color:#b45309; padding:3px 8px; border-radius:4px; font-weight:bold; text-decoration:none;">
+                                                    <i class="fas fa-print"></i> Imprimir Comprovante de Saída
+                                                </a>
+                                            <% } %>
+                                            <% if (mov.documento_url) { %>
+                                                <br>
+                                                <a href="<%= mov.documento_url %>" target="_blank" style="display:inline-block; margin-top:5px; font-size:0.78rem; background:#e2e8f0; color:#2563eb; padding:3px 8px; border-radius:4px; font-weight:bold; text-decoration:none;">
+                                                    <i class="fas fa-file-pdf"></i> Ver Anexo PDF
+                                                </a>
+                                            <% } %>
+                                        </td>
+                                    </tr>
+                                <% }) %>
+                            <% } else { %>
+                                <tr>
+                                    <td colspan="6" style="text-align: center; color: #64748b; padding: 30px;">
+                                        Nenhuma movimentação registrada para este insumo.
+                                    </td>
+                                </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     </main>
 
@@ -415,8 +581,77 @@
         </div>
     </div>
 
-    <!-- MODAL APAGAR INSUMO (SOMENTE ADMIN) -->
+    <!-- MODAIS EXCLUSIVOS DE ADMIN: PREÇO POR DATA (CRIAR/EDITAR/EXCLUIR) + APAGAR INSUMO -->
     <% if (isAdmin && !insumo.excluido) { %>
+        <!-- MODAL CRIAR / EDITAR VIGÊNCIA DE PREÇO E REF -->
+        <div id="modalPreco" class="modal-overlay">
+            <div class="modal-content">
+                <div class="modal-header" style="background: #0f766e;">
+                    <span id="tituloModalPreco"><i class="fas fa-tags"></i> Nova Vigência de Preço / Referência</span>
+                    <span class="close-modal" onclick="fecharModal('modalPreco')">&times;</span>
+                </div>
+                <form id="formPrecoHistorico" action="/insumos-sem-vinculo/<%= insumo.id %>/precos/criar" method="POST" class="modal-form" onsubmit="return validarFormPreco()">
+                    <div class="modal-body">
+                        <div style="background: #f0fdfa; border: 1px solid #99f6e4; color: #115e59; padding: 10px 12px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 14px;">
+                            <i class="fas fa-info-circle"></i> Entradas registradas <strong>a partir desta data</strong> passarão a usar este valor e referência (até que exista uma data mais recente). Entradas anteriores continuam valendo o preço da data anterior.
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+                            <div>
+                                <label class="form-label">Data de Vigência <span style="color:#ef4444;">*</span></label>
+                                <input type="date" name="data_vigencia" id="preco_data_vigencia" value="<%= hojeISO %>" class="form-control" required>
+                            </div>
+                            <div>
+                                <label class="form-label">Referência (Ref)</label>
+                                <input type="text" name="ref" id="preco_ref" placeholder="Opcional (pode deixar vazio)" class="form-control">
+                            </div>
+                            <div>
+                                <label class="form-label">Valor Unitário (R$) <span style="color:#ef4444;">*</span></label>
+                                <input type="number" name="valor_unitario" id="preco_valor_unitario" step="0.01" min="0" value="0.00" class="form-control" style="font-weight: 700;" required>
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom: 10px;">
+                            <label class="form-label">Observação (Opcional)</label>
+                            <input type="text" name="observacao" id="preco_observacao" placeholder="Ex: Ata de registro de preço 2026, NF 1234, reajuste..." class="form-control">
+                        </div>
+
+                        <div id="erroFormPreco" style="display:none; background:#fee2e2; color:#991b1b; padding:10px 12px; border-radius:6px; font-weight:600; font-size:0.86rem;"></div>
+                    </div>
+                    <div class="modal-footer" style="justify-content: flex-end;">
+                        <button type="button" class="btn" style="background:#e2e8f0; color:#475569;" onclick="fecharModal('modalPreco')">Cancelar</button>
+                        <button type="submit" id="btnSalvarPreco" class="btn" style="background:#0f766e; color:white; font-weight:bold;"><i class="fas fa-save"></i> Salvar Vigência</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- MODAL EXCLUIR VIGÊNCIA DE PREÇO -->
+        <div id="modalExcluirPreco" class="modal-overlay">
+            <div class="modal-content">
+                <div class="modal-header" style="background: #dc2626;">
+                    <span><i class="fas fa-trash-alt"></i> Excluir Vigência de Preço / Referência</span>
+                    <span class="close-modal" onclick="fecharModal('modalExcluirPreco')">&times;</span>
+                </div>
+                <form id="formExcluirPreco" method="POST" class="modal-form">
+                    <div class="modal-body">
+                        <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 14px; color: #991b1b;">
+                            <strong>Tem certeza que deseja excluir esta vigência?</strong>
+                            <div id="textoExcluirPreco" style="margin-top: 8px; font-size: 0.98rem; font-weight: 800; color: #7f1d1d;"></div>
+                            <p style="margin: 8px 0 0 0; font-size: 0.85rem; color: #7f1d1d;">
+                                O valor total em estoque e o Balanço Financeiro serão recalculados automaticamente usando as vigências restantes.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="modal-footer" style="justify-content: flex-end;">
+                        <button type="button" class="btn" style="background:#e2e8f0; color:#475569;" onclick="fecharModal('modalExcluirPreco')">Cancelar</button>
+                        <button type="submit" class="btn" style="background:#dc2626; color:white; font-weight:bold;"><i class="fas fa-trash-alt"></i> Confirmar Exclusão</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- MODAL APAGAR INSUMO (SOMENTE ADMIN) -->
         <div id="modalExcluirDetalhe" class="modal-overlay">
             <div class="modal-content">
                 <div class="modal-header" style="background: #dc2626;">
@@ -445,16 +680,19 @@
 
     <script>
         const INSUMO_INFO = <%- JSON.stringify({
+            id: insumo.id,
             descricao: insumo.descricao,
             unidade: insumo.unidade,
             qtd_sede: insumo.qtd_sede,
             qtd_complexo: insumo.qtd_complexo,
             qtd_regional: insumo.qtd_regional
         }) %>;
+        const HOJE_ISO = <%- JSON.stringify(hojeISO) %>;
         const USUARIO_DETALHE = <%- JSON.stringify(user ? user.username : 'Sistema') %>;
         const PODE_SEDE = <%= podeSede ? 'true' : 'false' %>;
         const PODE_COMPLEXO = <%= podeComplexo ? 'true' : 'false' %>;
         const PODE_REGIONAL = <%= podeRegional ? 'true' : 'false' %>;
+        const fmtBRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
         let operacaoDetalhePendente = null;
 
         function escaparHtml(str) {
@@ -466,8 +704,23 @@
                 .replace(/'/g, '&#39;');
         }
 
+        function formatarDataBR(iso) {
+            if (!iso) return '-';
+            const p = String(iso).slice(0, 10).split('-');
+            return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+        }
+
+        function toggleSanfona(bodyId, panelId) {
+            const body = document.getElementById(bodyId);
+            const panel = document.getElementById(panelId);
+            if (!body || !panel) return;
+            const recolher = body.style.display !== 'none';
+            body.style.display = recolher ? 'none' : 'block';
+            panel.classList.toggle('accordion-collapsed', recolher);
+        }
+
         function alternarPainel(idPainel) {
-            ['painelEntrada', 'painelSaida', 'painelAjuste', 'painelValorUnitario'].forEach(id => {
+            ['painelEntrada', 'painelSaida', 'painelAjuste'].forEach(id => {
                 const el = document.getElementById(id);
                 if (!el) return;
                 if (id === idPainel) {
@@ -487,6 +740,63 @@
             }
         }
 
+        /* ==================== PREÇOS / REFERÊNCIAS POR DATA ==================== */
+        function abrirModalPreco(preco = null) {
+            const form = document.getElementById('formPrecoHistorico');
+            if (!form) return;
+
+            document.getElementById('erroFormPreco').style.display = 'none';
+
+            if (preco) {
+                form.action = `/insumos-sem-vinculo/${INSUMO_INFO.id}/precos/${preco.id}/editar`;
+                document.getElementById('tituloModalPreco').innerHTML = '<i class="fas fa-edit"></i> Editar Vigência de Preço / Referência';
+                document.getElementById('preco_data_vigencia').value = String(preco.data_vigencia || '').slice(0, 10) || HOJE_ISO;
+                document.getElementById('preco_ref').value = preco.ref || '';
+                document.getElementById('preco_valor_unitario').value = Number(preco.valor_unitario || 0).toFixed(2);
+                document.getElementById('preco_observacao').value = preco.observacao || '';
+                document.getElementById('btnSalvarPreco').innerHTML = '<i class="fas fa-save"></i> Salvar Alterações';
+            } else {
+                form.action = `/insumos-sem-vinculo/${INSUMO_INFO.id}/precos/criar`;
+                document.getElementById('tituloModalPreco').innerHTML = '<i class="fas fa-tags"></i> Nova Vigência de Preço / Referência';
+                document.getElementById('preco_data_vigencia').value = HOJE_ISO;
+                document.getElementById('preco_ref').value = '';
+                document.getElementById('preco_valor_unitario').value = '0.00';
+                document.getElementById('preco_observacao').value = '';
+                document.getElementById('btnSalvarPreco').innerHTML = '<i class="fas fa-save"></i> Cadastrar Vigência';
+            }
+
+            document.getElementById('modalPreco').style.display = 'flex';
+        }
+
+        function validarFormPreco() {
+            const data = document.getElementById('preco_data_vigencia').value.trim();
+            const val = parseFloat(document.getElementById('preco_valor_unitario').value);
+            const box = document.getElementById('erroFormPreco');
+
+            if (!data) {
+                box.textContent = 'Informe a data de vigência.';
+                box.style.display = 'block';
+                return false;
+            }
+            if (isNaN(val) || val < 0) {
+                box.textContent = 'Informe um valor unitário válido maior ou igual a zero.';
+                box.style.display = 'block';
+                return false;
+            }
+            box.style.display = 'none';
+            return true;
+        }
+
+        function abrirModalExcluirPreco(preco) {
+            const form = document.getElementById('formExcluirPreco');
+            if (!form) return;
+            form.action = `/insumos-sem-vinculo/${INSUMO_INFO.id}/precos/${preco.id}/excluir`;
+            document.getElementById('textoExcluirPreco').textContent =
+                `Data: ${formatarDataBR(preco.data_vigencia)} | Ref: ${preco.ref || 'S/REF'} | Valor: ${fmtBRL.format(Number(preco.valor_unitario || 0))}`;
+            document.getElementById('modalExcluirPreco').style.display = 'flex';
+        }
+
+        /* ==================== EXCLUSÃO DO INSUMO ==================== */
         function abrirModalExcluir() {
             document.getElementById('det_motivo_exclusao').value = '';
             document.getElementById('erroExcluirDetalhe').style.display = 'none';
@@ -505,6 +815,7 @@
             return true;
         }
 
+        /* ==================== RESUMO DE ENTRADA E SAÍDA ==================== */
         function abrirResumoEntradaDetalhe(event) {
             event.preventDefault();
             const elS = document.getElementById('det_ent_sede');

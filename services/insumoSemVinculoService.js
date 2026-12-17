@@ -79,6 +79,17 @@ class InsumoSemVinculoService {
         return Number(numero.toFixed(2));
     }
 
+    static extrairDataYYYYMMDD(dataRaw) {
+        if (!dataRaw) return new Date().toISOString().slice(0, 10);
+        const str = String(dataRaw).trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+        const d = new Date(str);
+        if (isNaN(d.getTime())) return str.slice(0, 10);
+        // Ajusta para fuso -03:00 (Brasil)
+        const ajustada = new Date(d.getTime() - 3 * 60 * 60 * 1000);
+        return ajustada.toISOString().slice(0, 10);
+    }
+
     static extrairProcessoEObservacao(obsRaw) {
         const texto = (obsRaw || '').trim();
         const match = texto.match(/^\[Processo:\s*(.+?)\]\s*(.*)$/i);
@@ -92,6 +103,311 @@ class InsumoSemVinculoService {
             processo_destino: 'Sem Vínculo / Não informado',
             observacao: texto || '-'
         };
+    }
+
+    // ==================== MOTOR DE PREÇOS E REFERÊNCIAS POR DATA (PEPS / FIFO) ====================
+
+    static obterVigenciaNaData(precosAsc, dataMov, fallbackValor = 0, fallbackRef = null) {
+        if (!precosAsc || precosAsc.length === 0) {
+            return {
+                valor_unitario: Number(fallbackValor || 0),
+                ref: fallbackRef || null,
+                data_vigencia: null
+            };
+        }
+
+        const dataStr = this.extrairDataYYYYMMDD(dataMov);
+        let escolhido = null;
+
+        for (const p of precosAsc) {
+            const pData = this.extrairDataYYYYMMDD(p.data_vigencia);
+            if (pData <= dataStr) {
+                escolhido = p;
+            } else {
+                break;
+            }
+        }
+
+        // Se a movimentação for anterior à primeira vigência cadastrada, aplica a primeira vigência
+        if (!escolhido) {
+            escolhido = precosAsc[0];
+        }
+
+        return {
+            valor_unitario: Number(escolhido.valor_unitario || 0),
+            ref: escolhido.ref || null,
+            data_vigencia: this.extrairDataYYYYMMDD(escolhido.data_vigencia)
+        };
+    }
+
+    static calcularValoracaoPorCamadas(insumo, movsDoInsumo = [], precosDoInsumo = [], locaisPermitidos = null) {
+        const precosAsc = [...(precosDoInsumo || [])].sort((a, b) => {
+            const da = this.extrairDataYYYYMMDD(a.data_vigencia);
+            const db = this.extrairDataYYYYMMDD(b.data_vigencia);
+            if (da !== db) return da.localeCompare(db);
+            return Number(a.id || 0) - Number(b.id || 0);
+        });
+
+        const vigenciaAtual = precosAsc.length > 0
+            ? {
+                valor_unitario: Number(precosAsc[precosAsc.length - 1].valor_unitario || 0),
+                ref: precosAsc[precosAsc.length - 1].ref || null,
+                data_vigencia: this.extrairDataYYYYMMDD(precosAsc[precosAsc.length - 1].data_vigencia)
+            }
+            : {
+                valor_unitario: Number(insumo.valor_unitario || 0),
+                ref: insumo.ref || null,
+                data_vigencia: null
+            };
+
+        const movsAsc = [...(movsDoInsumo || [])].sort((a, b) => {
+            const ta = new Date(a.data_movimentacao || 0).getTime();
+            const tb = new Date(b.data_movimentacao || 0).getTime();
+            if (ta !== tb) return ta - tb;
+            return Number(a.id || 0) - Number(b.id || 0);
+        });
+
+        const filas = { SEDE: [], COMPLEXO: [], REGIONAL: [] };
+        const custosSaidasPorMovId = {};
+
+        for (const m of movsAsc) {
+            const local = String(m.local || '').toUpperCase();
+            if (!LOCAIS_VALIDOS.includes(local)) continue;
+
+            if (m.tipo === 'ENTRADA') {
+                const qtd = Math.abs(Number(m.quantidade || 0));
+                if (qtd <= 0) continue;
+
+                const vig = this.obterVigenciaNaData(precosAsc, m.data_movimentacao, insumo.valor_unitario, insumo.ref);
+                filas[local].push({
+                    qtd,
+                    valor_unitario: vig.valor_unitario,
+                    ref: vig.ref,
+                    data_vigencia: vig.data_vigencia
+                });
+            } else if (m.tipo === 'SAIDA') {
+                let restante = Math.abs(Number(m.quantidade || 0));
+                let custoSaida = 0;
+
+                while (restante > 0.0001 && filas[local].length > 0) {
+                    const camada = filas[local][0];
+                    if (camada.qtd <= restante + 0.0001) {
+                        custoSaida += camada.qtd * camada.valor_unitario;
+                        restante -= camada.qtd;
+                        filas[local].shift();
+                    } else {
+                        custoSaida += restante * camada.valor_unitario;
+                        camada.qtd = Number((camada.qtd - restante).toFixed(4));
+                        restante = 0;
+                    }
+                }
+
+                // Se houve saída sem entrada anterior registrada no histórico, valoriza pelo preço vigente na data da saída
+                if (restante > 0.0001) {
+                    const vigSaida = this.obterVigenciaNaData(precosAsc, m.data_movimentacao, insumo.valor_unitario, insumo.ref);
+                    custoSaida += restante * vigSaida.valor_unitario;
+                }
+
+                if (m.id !== undefined) {
+                    custosSaidasPorMovId[m.id] = Number(custoSaida.toFixed(2));
+                }
+            }
+        }
+
+        // Reconcilia as camadas com o saldo físico atual de cada almoxarifado (cobre ajustes manuais e saldos legados)
+        const saldosReais = {
+            SEDE: Number(insumo.qtd_sede || 0),
+            COMPLEXO: Number(insumo.qtd_complexo || 0),
+            REGIONAL: Number(insumo.qtd_regional || 0)
+        };
+
+        for (const loc of LOCAIS_VALIDOS) {
+            const real = saldosReais[loc];
+            let somaFila = filas[loc].reduce((acc, c) => acc + c.qtd, 0);
+
+            if (somaFila > real + 0.0001) {
+                let excesso = somaFila - real;
+                while (excesso > 0.0001 && filas[loc].length > 0) {
+                    const camada = filas[loc][0];
+                    if (camada.qtd <= excesso + 0.0001) {
+                        excesso -= camada.qtd;
+                        filas[loc].shift();
+                    } else {
+                        camada.qtd = Number((camada.qtd - excesso).toFixed(4));
+                        excesso = 0;
+                    }
+                }
+            } else if (real > somaFila + 0.0001) {
+                const falta = Number((real - somaFila).toFixed(4));
+                filas[loc].push({
+                    qtd: falta,
+                    valor_unitario: vigenciaAtual.valor_unitario,
+                    ref: vigenciaAtual.ref,
+                    data_vigencia: vigenciaAtual.data_vigencia
+                });
+            }
+        }
+
+        const locaisConsiderados = Array.isArray(locaisPermitidos) ? locaisPermitidos : LOCAIS_VALIDOS;
+        const valorPorLocal = { SEDE: 0, COMPLEXO: 0, REGIONAL: 0 };
+        const camadasAgrupadas = {};
+
+        for (const loc of LOCAIS_VALIDOS) {
+            for (const c of filas[loc]) {
+                if (c.qtd <= 0.0001) continue;
+                const valCamada = c.qtd * c.valor_unitario;
+                valorPorLocal[loc] += valCamada;
+
+                if (!locaisConsiderados.includes(loc)) continue;
+
+                const chave = `${c.valor_unitario.toFixed(2)}|${c.ref || ''}|${c.data_vigencia || ''}`;
+                if (!camadasAgrupadas[chave]) {
+                    camadasAgrupadas[chave] = {
+                        valor_unitario: c.valor_unitario,
+                        ref: c.ref || 'S/REF',
+                        data_vigencia: c.data_vigencia,
+                        qtd_sede: 0,
+                        qtd_complexo: 0,
+                        qtd_regional: 0,
+                        qtd_total: 0,
+                        valor_total: 0
+                    };
+                }
+                if (loc === 'SEDE') camadasAgrupadas[chave].qtd_sede += c.qtd;
+                else if (loc === 'COMPLEXO') camadasAgrupadas[chave].qtd_complexo += c.qtd;
+                else if (loc === 'REGIONAL') camadasAgrupadas[chave].qtd_regional += c.qtd;
+
+                camadasAgrupadas[chave].qtd_total += c.qtd;
+                camadasAgrupadas[chave].valor_total += valCamada;
+            }
+        }
+
+        const camadasEstoque = Object.values(camadasAgrupadas)
+            .map(c => ({
+                ...c,
+                qtd_sede: Number(c.qtd_sede.toFixed(2)),
+                qtd_complexo: Number(c.qtd_complexo.toFixed(2)),
+                qtd_regional: Number(c.qtd_regional.toFixed(2)),
+                qtd_total: Number(c.qtd_total.toFixed(2)),
+                valor_total: Number(c.valor_total.toFixed(2))
+            }))
+            .sort((a, b) => (a.data_vigencia || '').localeCompare(b.data_vigencia || ''));
+
+        const valorTotalVisivel = locaisConsiderados.reduce((acc, loc) => acc + (valorPorLocal[loc] || 0), 0);
+        const qtdTotalVisivel = locaisConsiderados.reduce((acc, loc) => acc + (saldosReais[loc] || 0), 0);
+
+        return {
+            valor_unitario_atual: vigenciaAtual.valor_unitario,
+            ref_atual: vigenciaAtual.ref,
+            valor_por_local: {
+                SEDE: Number(valorPorLocal.SEDE.toFixed(2)),
+                COMPLEXO: Number(valorPorLocal.COMPLEXO.toFixed(2)),
+                REGIONAL: Number(valorPorLocal.REGIONAL.toFixed(2))
+            },
+            valor_total_estoque: Number(valorTotalVisivel.toFixed(2)),
+            valor_medio_unitario: qtdTotalVisivel > 0
+                ? Number((valorTotalVisivel / qtdTotalVisivel).toFixed(2))
+                : vigenciaAtual.valor_unitario,
+            camadas_estoque: camadasEstoque,
+            custos_saidas_por_mov_id: custosSaidasPorMovId
+        };
+    }
+
+    static async sincronizarUltimoPrecoNoInsumo(insumoId) {
+        const { data: precos } = await supabase
+            .schema('insumo')
+            .from('insumos_sem_vinculo_precos')
+            .select('*')
+            .eq('insumo_id', insumoId)
+            .order('data_vigencia', { ascending: false })
+            .order('id', { ascending: false })
+            .limit(1);
+
+        if (precos && precos.length > 0) {
+            const ultimo = precos[0];
+            await supabase
+                .schema('insumo')
+                .from('insumos_sem_vinculo')
+                .update({
+                    valor_unitario: Number(ultimo.valor_unitario || 0),
+                    ref: ultimo.ref || null,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('id', insumoId);
+        } else {
+            await supabase
+                .schema('insumo')
+                .from('insumos_sem_vinculo')
+                .update({
+                    valor_unitario: 0,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('id', insumoId);
+        }
+    }
+
+    static async criarPrecoHistorico(insumoId, { data_vigencia, ref, valor_unitario, observacao }, usuario) {
+        if (!data_vigencia || !/^\d{4}-\d{2}-\d{2}$/.test(String(data_vigencia).trim())) {
+            throw new Error('Informe uma data de vigência válida.');
+        }
+
+        const valor = this.parseValorUnitario(valor_unitario);
+        const refLimpa = ref && String(ref).trim() !== '' ? String(ref).trim() : null;
+
+        const { error } = await supabase
+            .schema('insumo')
+            .from('insumos_sem_vinculo_precos')
+            .insert([{
+                insumo_id: Number(insumoId),
+                data_vigencia: String(data_vigencia).trim(),
+                ref: refLimpa,
+                valor_unitario: valor,
+                observacao: observacao ? String(observacao).trim() : null,
+                criado_por: usuario || 'Admin'
+            }]);
+
+        if (error) throw new Error(`Erro ao salvar vigência de preço: ${error.message}`);
+
+        await this.sincronizarUltimoPrecoNoInsumo(insumoId);
+    }
+
+    static async editarPrecoHistorico(insumoId, precoId, { data_vigencia, ref, valor_unitario, observacao }) {
+        if (!data_vigencia || !/^\d{4}-\d{2}-\d{2}$/.test(String(data_vigencia).trim())) {
+            throw new Error('Informe uma data de vigência válida.');
+        }
+
+        const valor = this.parseValorUnitario(valor_unitario);
+        const refLimpa = ref && String(ref).trim() !== '' ? String(ref).trim() : null;
+
+        const { error } = await supabase
+            .schema('insumo')
+            .from('insumos_sem_vinculo_precos')
+            .update({
+                data_vigencia: String(data_vigencia).trim(),
+                ref: refLimpa,
+                valor_unitario: valor,
+                observacao: observacao ? String(observacao).trim() : null,
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', precoId)
+            .eq('insumo_id', insumoId);
+
+        if (error) throw new Error(`Erro ao atualizar vigência de preço: ${error.message}`);
+
+        await this.sincronizarUltimoPrecoNoInsumo(insumoId);
+    }
+
+    static async excluirPrecoHistorico(insumoId, precoId) {
+        const { error } = await supabase
+            .schema('insumo')
+            .from('insumos_sem_vinculo_precos')
+            .delete()
+            .eq('id', precoId)
+            .eq('insumo_id', insumoId);
+
+        if (error) throw new Error(`Erro ao excluir vigência de preço: ${error.message}`);
+
+        await this.sincronizarUltimoPrecoNoInsumo(insumoId);
     }
 
     // ==================== GRUPOS DE ANÁLISE ====================
@@ -248,14 +564,45 @@ class InsumoSemVinculoService {
     }
 
     static async listarTodos(locaisPermitidos = null) {
-        const { data, error } = await supabase
-            .schema('insumo')
-            .from('insumos_sem_vinculo')
-            .select('*')
-            .or('excluido.is.null,excluido.eq.false')
-            .order('descricao', { ascending: true });
+        const [
+            { data, error },
+            { data: todosPrecos },
+            { data: todasMovs }
+        ] = await Promise.all([
+            supabase
+                .schema('insumo')
+                .from('insumos_sem_vinculo')
+                .select('*')
+                .or('excluido.is.null,excluido.eq.false')
+                .order('descricao', { ascending: true }),
+            supabase
+                .schema('insumo')
+                .from('insumos_sem_vinculo_precos')
+                .select('id, insumo_id, data_vigencia, ref, valor_unitario')
+                .order('data_vigencia', { ascending: true })
+                .order('id', { ascending: true }),
+            supabase
+                .schema('insumo')
+                .from('movimentacoes_sem_vinculo')
+                .select('id, insumo_id, tipo, local, quantidade, data_movimentacao')
+                .in('tipo', ['ENTRADA', 'SAIDA'])
+                .order('data_movimentacao', { ascending: true })
+                .order('id', { ascending: true })
+        ]);
 
         if (error) throw error;
+
+        const mapaPrecos = {};
+        (todosPrecos || []).forEach(p => {
+            if (!mapaPrecos[p.insumo_id]) mapaPrecos[p.insumo_id] = [];
+            mapaPrecos[p.insumo_id].push(p);
+        });
+
+        const mapaMovs = {};
+        (todasMovs || []).forEach(m => {
+            if (!mapaMovs[m.insumo_id]) mapaMovs[m.insumo_id] = [];
+            mapaMovs[m.insumo_id].push(m);
+        });
 
         const filtrarPorLocal = Array.isArray(locaisPermitidos);
 
@@ -265,7 +612,6 @@ class InsumoSemVinculoService {
                 const qtdComp = Number(item.qtd_complexo || 0);
                 const qtdReg = Number(item.qtd_regional || 0);
                 const locais = this.obterLocaisEfetivosItem(item);
-                const valorUnitario = Number(item.valor_unitario || 0);
 
                 const totalGeral = qtdSede + qtdComp + qtdReg;
                 let totalVisivel = totalGeral;
@@ -276,16 +622,26 @@ class InsumoSemVinculoService {
                         (locaisPermitidos.includes('REGIONAL') ? qtdReg : 0);
                 }
 
+                const val = this.calcularValoracaoPorCamadas(
+                    item,
+                    mapaMovs[item.id] || [],
+                    mapaPrecos[item.id] || [],
+                    filtrarPorLocal ? locaisPermitidos : null
+                );
+
                 return {
                     ...item,
+                    ref: val.ref_atual !== null ? val.ref_atual : item.ref,
                     locais,
                     qtd_sede: qtdSede,
                     qtd_complexo: qtdComp,
                     qtd_regional: qtdReg,
                     total_geral: totalGeral,
                     total_visivel: totalVisivel,
-                    valor_unitario: valorUnitario,
-                    valor_total_estoque: Number((totalVisivel * valorUnitario).toFixed(2))
+                    valor_unitario: val.valor_unitario_atual,
+                    valor_medio_unitario: val.valor_medio_unitario,
+                    valor_total_estoque: val.valor_total_estoque,
+                    qtd_camadas_preco: val.camadas_estoque.length
                 };
             })
             .filter(item => {
@@ -327,12 +683,32 @@ class InsumoSemVinculoService {
     }
 
     static async obterDetalhesInsumo(id, locaisPermitidos = null) {
-        const { data: insumo, error } = await supabase
-            .schema('insumo')
-            .from('insumos_sem_vinculo')
-            .select('*')
-            .eq('id', id)
-            .single();
+        const [
+            { data: insumo, error },
+            { data: todosMovs },
+            { data: historicoPrecos }
+        ] = await Promise.all([
+            supabase
+                .schema('insumo')
+                .from('insumos_sem_vinculo')
+                .select('*')
+                .eq('id', id)
+                .single(),
+            supabase
+                .schema('insumo')
+                .from('movimentacoes_sem_vinculo')
+                .select('*')
+                .eq('insumo_id', id)
+                .order('data_movimentacao', { ascending: false })
+                .order('id', { ascending: false }),
+            supabase
+                .schema('insumo')
+                .from('insumos_sem_vinculo_precos')
+                .select('*')
+                .eq('insumo_id', id)
+                .order('data_vigencia', { ascending: false })
+                .order('id', { ascending: false })
+        ]);
 
         if (error || !insumo) return null;
 
@@ -355,26 +731,34 @@ class InsumoSemVinculoService {
               (locaisPermitidos.includes('COMPLEXO') ? insumo.qtd_complexo : 0) +
               (locaisPermitidos.includes('REGIONAL') ? insumo.qtd_regional : 0)
             : insumo.total_geral;
-        insumo.valor_unitario = Number(insumo.valor_unitario || 0);
-        insumo.valor_total_estoque = Number((insumo.total_visivel * insumo.valor_unitario).toFixed(2));
 
-        let queryMovs = supabase
-            .schema('insumo')
-            .from('movimentacoes_sem_vinculo')
-            .select('*')
-            .eq('insumo_id', id)
-            .order('data_movimentacao', { ascending: false });
+        const val = this.calcularValoracaoPorCamadas(
+            insumo,
+            todosMovs || [],
+            historicoPrecos || [],
+            filtrarPorLocal ? locaisPermitidos : null
+        );
+
+        insumo.ref = val.ref_atual !== null ? val.ref_atual : insumo.ref;
+        insumo.valor_unitario = val.valor_unitario_atual;
+        insumo.valor_medio_unitario = val.valor_medio_unitario;
+        insumo.valor_total_estoque = val.valor_total_estoque;
+        insumo.camadas_estoque = val.camadas_estoque;
+        insumo.historico_precos = historicoPrecos || [];
 
         if (filtrarPorLocal) {
             if (locaisPermitidos.length === 0) {
                 insumo.historico_movimentacoes = [];
-                return insumo;
+            } else {
+                const permitidosComGeral = [...locaisPermitidos, 'GERAL'];
+                insumo.historico_movimentacoes = (todosMovs || []).filter(m =>
+                    permitidosComGeral.includes(String(m.local || '').toUpperCase())
+                );
             }
-            queryMovs = queryMovs.in('local', [...locaisPermitidos, 'GERAL']);
+        } else {
+            insumo.historico_movimentacoes = todosMovs || [];
         }
 
-        const { data: movs } = await queryMovs;
-        insumo.historico_movimentacoes = movs || [];
         return insumo;
     }
 
@@ -632,6 +1016,7 @@ class InsumoSemVinculoService {
         const locaisFinais = LOCAIS_VALIDOS.filter(l => setLocais.has(l));
 
         const valorUnit = isAdmin ? this.parseValorUnitario(valor_unitario) : 0;
+        const refLimpa = ref ? ref.trim() : null;
 
         const { data: novo, error } = await supabase
             .schema('insumo')
@@ -639,7 +1024,7 @@ class InsumoSemVinculoService {
             .insert([{
                 descricao: descricao.trim(),
                 unidade: (unidade || 'UN').trim().toUpperCase(),
-                ref: ref ? ref.trim() : null,
+                ref: refLimpa,
                 oficina: oficina ? oficina.trim() : 'Uso Geral',
                 qtd_sede: sede,
                 qtd_complexo: comp,
@@ -652,6 +1037,21 @@ class InsumoSemVinculoService {
             .single();
 
         if (error) throw new Error(`Erro ao cadastrar insumo: ${error.message}`);
+
+        // Registra a vigência inicial se foi informado valor ou referência
+        if (valorUnit > 0 || refLimpa) {
+            await supabase
+                .schema('insumo')
+                .from('insumos_sem_vinculo_precos')
+                .insert([{
+                    insumo_id: novo.id,
+                    data_vigencia: this.extrairDataYYYYMMDD(new Date()),
+                    ref: refLimpa,
+                    valor_unitario: valorUnit,
+                    observacao: 'Valor/Referência inicial no cadastro',
+                    criado_por: usuario || 'Admin'
+                }]);
+        }
 
         const movsIniciais = [];
         let saldoAcumulado = 0;
@@ -721,10 +1121,11 @@ class InsumoSemVinculoService {
             throw new Error('Você não tem permissão para editar insumos de outro almoxarifado.');
         }
 
+        const refNova = ref ? ref.trim() : null;
         const updates = {
             descricao: descricao.trim(),
             unidade: (unidade || 'UN').trim().toUpperCase(),
-            ref: ref ? ref.trim() : null,
+            ref: refNova,
             oficina: oficina ? oficina.trim() : 'Uso Geral',
             updated_at: new Date().toISOString()
         };
@@ -747,8 +1148,13 @@ class InsumoSemVinculoService {
             }
         }
 
+        let mudouValorAdmin = false;
         if (isAdmin && valor_unitario !== undefined) {
-            updates.valor_unitario = this.parseValorUnitario(valor_unitario);
+            const novoValor = this.parseValorUnitario(valor_unitario);
+            if (novoValor !== Number(atual.valor_unitario || 0) || refNova !== (atual.ref || null)) {
+                mudouValorAdmin = true;
+            }
+            updates.valor_unitario = novoValor;
         }
 
         const temAjusteSaldo = qtd_sede !== undefined && qtd_complexo !== undefined && qtd_regional !== undefined;
@@ -811,6 +1217,21 @@ class InsumoSemVinculoService {
                 .eq('id', id);
 
             if (errUpd) throw new Error(`Erro ao atualizar cadastro: ${errUpd.message}`);
+
+            // Se o admin alterou o valor unitário ou ref pelo modal rápido, registra vigência na data de hoje
+            if (mudouValorAdmin) {
+                await supabase
+                    .schema('insumo')
+                    .from('insumos_sem_vinculo_precos')
+                    .insert([{
+                        insumo_id: Number(id),
+                        data_vigencia: this.extrairDataYYYYMMDD(new Date()),
+                        ref: refNova,
+                        valor_unitario: updates.valor_unitario,
+                        observacao: 'Atualizado pela edição do insumo',
+                        criado_por: usuario || 'Admin'
+                    }]);
+            }
         }
     }
 

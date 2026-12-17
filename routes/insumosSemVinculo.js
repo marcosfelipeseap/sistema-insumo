@@ -38,6 +38,11 @@ router.post('/grupos/criar', requireAdmin, insumoSemVinculoController.criarGrupo
 router.post('/grupos/:grupoId/editar', requireAdmin, insumoSemVinculoController.editarGrupo);
 router.post('/grupos/:grupoId/excluir', requireAdmin, insumoSemVinculoController.excluirGrupo);
 
+// Rotas de Histórico de Preços e Referências por Data (somente Admin)
+router.post('/:id/precos/criar', requireAdmin, insumoSemVinculoController.criarPrecoHistorico);
+router.post('/:id/precos/:precoId/editar', requireAdmin, insumoSemVinculoController.editarPrecoHistorico);
+router.post('/:id/precos/:precoId/excluir', requireAdmin, insumoSemVinculoController.excluirPrecoHistorico);
+
 router.post('/:id/editar', insumoSemVinculoController.editar);
 router.post('/:id/ajustar', requireRoleAcoes, upload.single('documento'), insumoSemVinculoController.ajustarEstoque);
 router.post('/:id/excluir', requireAdmin, insumoSemVinculoController.excluir);
