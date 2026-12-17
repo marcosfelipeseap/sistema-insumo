@@ -85,7 +85,6 @@ class InsumoSemVinculoService {
         if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
         const d = new Date(str);
         if (isNaN(d.getTime())) return str.slice(0, 10);
-        // Ajusta para fuso -03:00 (Brasil)
         const ajustada = new Date(d.getTime() - 3 * 60 * 60 * 1000);
         return ajustada.toISOString().slice(0, 10);
     }
@@ -128,7 +127,6 @@ class InsumoSemVinculoService {
             }
         }
 
-        // Se a movimentação for anterior à primeira vigência cadastrada, aplica a primeira vigência
         if (!escolhido) {
             escolhido = precosAsc[0];
         }
@@ -202,7 +200,6 @@ class InsumoSemVinculoService {
                     }
                 }
 
-                // Se houve saída sem entrada anterior registrada no histórico, valoriza pelo preço vigente na data da saída
                 if (restante > 0.0001) {
                     const vigSaida = this.obterVigenciaNaData(precosAsc, m.data_movimentacao, insumo.valor_unitario, insumo.ref);
                     custoSaida += restante * vigSaida.valor_unitario;
@@ -214,7 +211,6 @@ class InsumoSemVinculoService {
             }
         }
 
-        // Reconcilia as camadas com o saldo físico atual de cada almoxarifado (cobre ajustes manuais e saldos legados)
         const saldosReais = {
             SEDE: Number(insumo.qtd_sede || 0),
             COMPLEXO: Number(insumo.qtd_complexo || 0),
@@ -296,6 +292,10 @@ class InsumoSemVinculoService {
         const valorTotalVisivel = locaisConsiderados.reduce((acc, loc) => acc + (valorPorLocal[loc] || 0), 0);
         const qtdTotalVisivel = locaisConsiderados.reduce((acc, loc) => acc + (saldosReais[loc] || 0), 0);
 
+        const temPrecoAntigo = camadasEstoque.some(
+            c => c.qtd_total > 0 && Math.abs(c.valor_unitario - vigenciaAtual.valor_unitario) > 0.009
+        );
+
         return {
             valor_unitario_atual: vigenciaAtual.valor_unitario,
             ref_atual: vigenciaAtual.ref,
@@ -308,6 +308,7 @@ class InsumoSemVinculoService {
             valor_medio_unitario: qtdTotalVisivel > 0
                 ? Number((valorTotalVisivel / qtdTotalVisivel).toFixed(2))
                 : vigenciaAtual.valor_unitario,
+            tem_preco_antigo: temPrecoAntigo,
             camadas_estoque: camadasEstoque,
             custos_saidas_por_mov_id: custosSaidasPorMovId
         };
@@ -641,6 +642,7 @@ class InsumoSemVinculoService {
                     valor_unitario: val.valor_unitario_atual,
                     valor_medio_unitario: val.valor_medio_unitario,
                     valor_total_estoque: val.valor_total_estoque,
+                    tem_preco_antigo: val.tem_preco_antigo,
                     qtd_camadas_preco: val.camadas_estoque.length
                 };
             })
@@ -743,6 +745,7 @@ class InsumoSemVinculoService {
         insumo.valor_unitario = val.valor_unitario_atual;
         insumo.valor_medio_unitario = val.valor_medio_unitario;
         insumo.valor_total_estoque = val.valor_total_estoque;
+        insumo.tem_preco_antigo = val.tem_preco_antigo;
         insumo.camadas_estoque = val.camadas_estoque;
         insumo.historico_precos = historicoPrecos || [];
 
@@ -1038,7 +1041,6 @@ class InsumoSemVinculoService {
 
         if (error) throw new Error(`Erro ao cadastrar insumo: ${error.message}`);
 
-        // Registra a vigência inicial se foi informado valor ou referência
         if (valorUnit > 0 || refLimpa) {
             await supabase
                 .schema('insumo')
@@ -1218,7 +1220,6 @@ class InsumoSemVinculoService {
 
             if (errUpd) throw new Error(`Erro ao atualizar cadastro: ${errUpd.message}`);
 
-            // Se o admin alterou o valor unitário ou ref pelo modal rápido, registra vigência na data de hoje
             if (mudouValorAdmin) {
                 await supabase
                     .schema('insumo')

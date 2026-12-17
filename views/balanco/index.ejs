@@ -45,6 +45,7 @@
         .table-custom tbody tr:hover { background-color: #f8fafc; }
 
         .tag-oficina { display: inline-block; background: #ede9fe; color: #6d28d9; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; margin-top: 3px; }
+        .badge-preco-antigo { display: inline-block; background: #fef3c7; color: #92400e; border: 1px solid #fde68a; padding: 2px 6px; border-radius: 5px; font-size: 0.69rem; font-weight: 700; margin-top: 4px; white-space: nowrap; }
     </style>
 </head>
 <body>
@@ -55,7 +56,7 @@
             <div>
                 <h1>Balanço Geral Financeiro</h1>
                 <p style="color: #64748b; font-size: 1.05rem; margin-top: 5px;">
-                    Visão consolidada dos custos e capital do <strong>Almoxarifado Atualizado</strong> na UGTR.
+                    Visão consolidada dos custos e capital do <strong>Almoxarifado Atualizado</strong> na UGTR (cálculo PEPS por vigência de preço).
                 </p>
             </div>
             <button type="button" id="btnLimparTudo" onclick="limparTodosFiltros()" class="btn" style="display: none; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; font-weight: bold;">
@@ -130,7 +131,7 @@
             <div class="card-financeiro bg-enviado">
                 <h3><i class="fas fa-truck-loading"></i> <span id="lblCardEnviado">Enviado / Saídas</span></h3>
                 <h2 id="valTotalEnviado">R$ 0,00</h2>
-                <small>Baseado nas saídas do Almoxarifado Atualizado</small>
+                <small>Baseado nas saídas do Almoxarifado Atualizado (PEPS)</small>
             </div>
         </div>
 
@@ -180,13 +181,13 @@
                     <table class="table-custom" id="tabelaEstoque">
                         <thead>
                             <tr>
-                                <th style="width: 34%;">Insumo</th>
-                                <th style="text-align: center; width: 10%;">Sede</th>
-                                <th style="text-align: center; width: 10%;">Complexo</th>
-                                <th style="text-align: center; width: 10%;">Regional</th>
+                                <th style="width: 31%;">Insumo</th>
+                                <th style="text-align: center; width: 9%;">Sede</th>
+                                <th style="text-align: center; width: 9%;">Complexo</th>
+                                <th style="text-align: center; width: 9%;">Regional</th>
                                 <th style="text-align: center; width: 11%;">Qtd. Total</th>
-                                <th style="text-align: right; width: 12%;">Valor Unit.</th>
-                                <th style="text-align: right; width: 13%;">Valor Total</th>
+                                <th style="text-align: right; width: 17%;">Valor Unit. Atual</th>
+                                <th style="text-align: right; width: 14%;">Valor Total</th>
                             </tr>
                         </thead>
                         <tbody id="tbodyEstoque"></tbody>
@@ -315,7 +316,7 @@
         function recalcularTudo() {
             atualizarChipsVisuais();
 
-            // 1. Recalcula Estoque
+            // 1. Recalcula Estoque usando os valores exatos por almoxarifado (camadas PEPS)
             let totalEstoque = 0;
             let totalSede = 0;
             let totalComp = 0;
@@ -325,16 +326,32 @@
             for (const item of DADOS_BALANCO.estoqueBase) {
                 if (filtroOficina && item.oficina_norm !== filtroOficina) continue;
 
-                totalSede += item.qtd_sede * item.valor_unitario;
-                totalComp += item.qtd_complexo * item.valor_unitario;
-                totalReg += item.qtd_regional * item.valor_unitario;
+                const valSede = Number(item.valor_sede || 0);
+                const valComp = Number(item.valor_complexo || 0);
+                const valReg = Number(item.valor_regional || 0);
+
+                totalSede += valSede;
+                totalComp += valComp;
+                totalReg += valReg;
 
                 let qtd = item.qtd_sede + item.qtd_complexo + item.qtd_regional;
-                if (filtroLocal === 'SEDE') qtd = item.qtd_sede;
-                else if (filtroLocal === 'COMPLEXO') qtd = item.qtd_complexo;
-                else if (filtroLocal === 'REGIONAL') qtd = item.qtd_regional;
+                let valTotal = valSede + valComp + valReg;
+                let temAntigoVisivel = Boolean(item.tem_preco_antigo);
 
-                const valTotal = qtd * item.valor_unitario;
+                if (filtroLocal === 'SEDE') {
+                    qtd = item.qtd_sede;
+                    valTotal = valSede;
+                    temAntigoVisivel = Boolean(item.tem_preco_antigo_sede);
+                } else if (filtroLocal === 'COMPLEXO') {
+                    qtd = item.qtd_complexo;
+                    valTotal = valComp;
+                    temAntigoVisivel = Boolean(item.tem_preco_antigo_complexo);
+                } else if (filtroLocal === 'REGIONAL') {
+                    qtd = item.qtd_regional;
+                    valTotal = valReg;
+                    temAntigoVisivel = Boolean(item.tem_preco_antigo_regional);
+                }
+
                 totalEstoque += valTotal;
 
                 if (qtd > 0) {
@@ -342,6 +359,7 @@
                         ...item,
                         qtd,
                         valor_total: valTotal,
+                        tem_preco_antigo_visivel: temAntigoVisivel,
                         busca: normalizarBusca(item.nome + ' ' + item.ref + ' ' + item.oficina)
                     });
                 }
@@ -462,7 +480,14 @@
                     <td style="text-align: center; font-weight: bold; color: #0f172a;">
                         ${item.qtd} <span style="font-size: 0.78rem; font-weight: normal;">${esc(item.unidade)}</span>
                     </td>
-                    <td style="text-align: right; color: #64748b;">${fmtBRL.format(item.valor_unitario)}</td>
+                    <td style="text-align: right; color: #475569; font-weight: 600;">
+                        <div>${fmtBRL.format(item.valor_unitario)}</div>
+                        ${item.tem_preco_antigo_visivel ? `
+                            <span class="badge-preco-antigo" title="O saldo em estoque inclui lotes que entraram com valor anterior ao preço atual. Clique no insumo para ver o detalhamento.">
+                                <i class="fas fa-info-circle"></i> Há itens c/ preço antigo
+                            </span>
+                        ` : ''}
+                    </td>
                     <td style="text-align: right; color: #0284c7; font-weight: bold; font-size: 1.02rem;">${fmtBRL.format(item.valor_total)}</td>
                 </tr>
             `).join('');

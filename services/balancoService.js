@@ -118,6 +118,14 @@ class BalancoService {
 
             if (qtdSede > 0 || qtdComp > 0 || qtdReg > 0) {
                 const oficinaLabel = item.oficina || 'Uso Geral';
+                const valorUnitAtual = Number(val.valor_unitario_atual || 0);
+                const camadas = val.camadas_estoque || [];
+
+                const temAntigoSede = camadas.some(c => c.qtd_sede > 0 && Math.abs(c.valor_unitario - valorUnitAtual) > 0.009);
+                const temAntigoComp = camadas.some(c => c.qtd_complexo > 0 && Math.abs(c.valor_unitario - valorUnitAtual) > 0.009);
+                const temAntigoReg = camadas.some(c => c.qtd_regional > 0 && Math.abs(c.valor_unitario - valorUnitAtual) > 0.009);
+                const temAntigoGeral = temAntigoSede || temAntigoComp || temAntigoReg;
+
                 estoqueBase.push({
                     insumo_id: item.id,
                     nome: item.descricao,
@@ -128,7 +136,15 @@ class BalancoService {
                     qtd_sede: qtdSede,
                     qtd_complexo: qtdComp,
                     qtd_regional: qtdReg,
-                    valor_unitario: val.valor_medio_unitario
+                    valor_sede: locaisEfetivos.includes('SEDE') ? Number(val.valor_por_local.SEDE || 0) : 0,
+                    valor_complexo: locaisEfetivos.includes('COMPLEXO') ? Number(val.valor_por_local.COMPLEXO || 0) : 0,
+                    valor_regional: locaisEfetivos.includes('REGIONAL') ? Number(val.valor_por_local.REGIONAL || 0) : 0,
+                    valor_unitario: valorUnitAtual,
+                    tem_preco_antigo: temAntigoGeral,
+                    tem_preco_antigo_sede: temAntigoSede,
+                    tem_preco_antigo_complexo: temAntigoComp,
+                    tem_preco_antigo_regional: temAntigoReg,
+                    qtd_camadas_preco: camadas.length
                 });
             }
         });
